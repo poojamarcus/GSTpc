@@ -18,6 +18,8 @@ Next.js 16 App Router, TypeScript 6 (7 is not supported by typescript-eslint yet
 
 ## Conventions
 - Writes: server action -> `protectedAction(roles, zodSchema, run)` -> `session.db(sql => ...)`. Never query outside `session.db`.
+- Long forms use `RecordForm` with the shared schemas in `src/lib/schemas` and `protectedCall`; short ones use `ActionForm`. Master screens live in `src/features`.
+- Excel goes only through `src/server/excel.ts`.
 - Pages start with `requireScreen(path)`. Add screens to `src/lib/roles.ts`.
 - Raise user-facing database errors with `errcode = 'P0001'`; the text is shown as is.
 - Schema changes only through new files in `supabase/migrations`. Never edit one that has reached a hosted database.

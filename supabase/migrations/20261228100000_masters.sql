@@ -451,3 +451,11 @@ create trigger alert_upi_change after update on public.company for each row exec
 -- Private bucket for the logo and signature. No storage policies: only the server reaches it.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('company', 'company', false, 1048576, '{image/png,image/jpeg}');
+
+-- On 1 April the Settings screen can prepare the new year's series before the first document.
+create function app.prepare_series() returns void language plpgsql volatile security definer set search_path = '' as $$
+begin
+  if not app.has_role('founder') then raise exception 'Not allowed' using errcode = '42501'; end if;
+  perform app.ensure_series(id, app.financial_year(app.today())) from public.gstin_registrations where is_active;
+end $$;
+grant execute on function app.prepare_series() to app_user;

@@ -37,6 +37,7 @@ export function formatINR(value: Amount | Dec): string {
 const ONES = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
 const TENS = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
 
+/* eslint-disable no-restricted-syntax, no-restricted-globals -- whole rupees as BigInt, which is exact */
 function words(n: bigint): string {
   const part = (size: bigint, name: string) => {
     const rest = n % size;
@@ -49,6 +50,7 @@ function words(n: bigint): string {
   if (n < 10000000n) return part(100000n, "Lakh");
   return part(10000000n, "Crore");
 }
+/* eslint-enable no-restricted-syntax, no-restricted-globals */
 
 /** Rupees Two Lakh Seventeen Thousand Eight Hundred Only */
 export function amountInWords(value: Amount | Dec): string {

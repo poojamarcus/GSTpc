@@ -8,7 +8,7 @@ export type Claims = { sub: string; session_id: string; aal: string };
 const store = globalThis as unknown as { pool?: postgres.Sql };
 
 /** Connects as app_server, which cannot bypass Row Level Security. */
-export function pool() {
+export function pool(): postgres.Sql {
   if (store.pool) return store.pool;
   const { DATABASE_URL, DATABASE_CA_CERT } = env();
   const local = ["127.0.0.1", "localhost"].includes(new URL(DATABASE_URL).hostname);
@@ -17,8 +17,10 @@ export function pool() {
     max: 5,
     idle_timeout: 20,
     ssl: local ? false : { ca: DATABASE_CA_CERT, rejectUnauthorized: true },
+    // Calendar dates stay as "YYYY-MM-DD" text, so no time zone can shift them.
+    types: { date: { to: 1082, from: [1082], serialize: (x: string) => x, parse: (x: string) => x } },
     onnotice: () => {},
-  });
+  }) as unknown as postgres.Sql;
   return store.pool;
 }
 

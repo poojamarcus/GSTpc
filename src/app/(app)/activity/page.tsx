@@ -8,7 +8,9 @@ export const metadata: Metadata = { title: "Activity log" };
 
 const PAGE = 50;
 const VERB: Record<string, string> = { INSERT: "added", UPDATE: "changed", DELETE: "deleted" };
-const THING: Record<string, string> = { profiles: "user", settings: "setting", roles: "role" };
+const THING: Record<string, string> = { profiles: "user", settings: "setting", roles: "role",
+  company: "company details", gstin_registrations: "GSTIN", company_bank_accounts: "bank account", number_series: "document numbering", document_types: "document type",
+  customers: "customer", vendors: "vendor", addresses: "address", contacts: "contact", items: "item", tax_categories: "tax rate name", tax_rates: "tax rate", units: "unit" };
 function show(v: unknown) {
   if (v === null || v === undefined || v === "") return "(empty)";
   if (typeof v === "object") return JSON.stringify(v);
