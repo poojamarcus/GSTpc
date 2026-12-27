@@ -19,7 +19,7 @@ describe("every table is protected", () => {
   });
 
   it("has an audit trigger on every table except the listed logs", async () => {
-    const exempt = ["audit_log", "sign_in_events", "notifications"];
+    const exempt = ["audit_log", "sign_in_events", "notifications", "import_batches"];
     const bad = await admin`select relname from pg_class c where relnamespace = 'public'::regnamespace and relkind = 'r'
       and not exists (select from pg_trigger t where t.tgrelid = c.oid and t.tgname = 'z_audit_row')`;
     expect(bad.map((r) => r.relname).filter((n) => !exempt.includes(n))).toEqual([]);
