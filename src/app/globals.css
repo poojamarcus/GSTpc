@@ -1,0 +1,23 @@
+@import "tailwindcss";
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+
+@theme {
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --color-paper: #f4f6f3;
+  --color-card: #ffffff;
+  --color-ink: #16241f;
+  --color-muted: #55655e;
+  --color-line: #d5dcd6;
+  --color-brand: #0f5a4a;
+  --color-brand-dark: #0a3f35;
+  --color-sun: #f2b22c;
+  --color-danger: #a8281c;
+  --color-ok: #17683b;
+}
+
+@layer base {
+  body { @apply bg-paper text-ink font-sans text-[15px] antialiased; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-brand; }
+}
