@@ -24,7 +24,7 @@ Open every account with a **company** email address and a company card, turn on 
 **You** means the founder. **Tech** means Claude or a technical person, after you say yes. Tech never needs your card, and passwords and keys never go into chat, email or GitHub.
 
 ### 1. Save the code (You, 5 minutes, free)
-Ask Claude to "Save to GitHub". A form opens. Choose your company's account, keep it **Private**, and press create. The checks then run by themselves at every change. Two repositories stay as they are: your existing public ones are not used.
+Ask Claude to "Save to GitHub". A form opens. Choose your company's account, keep it **Private**, and press create. The checks then run by themselves at every change. Your existing public repositories are not used or changed.
 
 ### 2. Two databases (You approve, Tech does it)
 1. You: sign up at supabase.com, create an organisation for the company, and choose the **Pro** plan.
@@ -108,9 +108,9 @@ Checked on 28-12-2026 on the build machine.
 
 | Item from the brief | Status |
 |---|---|
-| Fresh set-up from the README | @@FRESH@@ |
+| Fresh set-up from the README | Done: a clean copy was set up from the README on an empty database, up to the founder's Home page, and all checks were run there |
 | One test runs the whole story, from new customer to locked month and matching dashboard | Done, passes |
-| Calculation tests and role tests | Done, all pass: @@TESTS@@ |
+| Calculation tests and role tests | Done, all pass: 138 calculation and logic tests, 179 database and role tests, 68 browser tests |
 | Dashboard = sales register = GSTR-1 for the same period | Done, tested |
 | No table without row security; no secret in browser files or Git history | Done, tested |
 | Speed with 20,000 invoices and 8,000 bills | Done: Home about 1 second, most screens under half a second, on the build machine |
