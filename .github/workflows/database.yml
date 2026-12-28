@@ -1,0 +1,37 @@
+# Creates or updates the tables of a hosted database. Only runs when someone presses "Run workflow".
+# It never loads sample data (supabase/seed.sql).
+name: Database
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Which database
+        type: choice
+        options: [staging, production]
+        default: staging
+permissions:
+  contents: read
+concurrency:
+  group: database-${{ inputs.target }}
+jobs:
+  tables:
+    # Only the reviewed code, never another branch.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DB: ${{ inputs.target == 'production' && secrets.ADMIN_DATABASE_URL || secrets.STAGING_DATABASE_URL }}
+    steps:
+      - name: Check the setting
+        run: |
+          case "$DB" in
+            postgres://*:5432/*|postgresql://*:5432/*) ;;
+            "") echo "::error::The secret for ${{ inputs.target }} is missing. See docs/LAUNCH.md, step 2."; exit 1 ;;
+            *) echo "::error::The secret is not a Session pooler address (port 5432). See docs/LAUNCH.md, step 2."; exit 1 ;;
+          esac
+          case "$DB" in *"[YOUR"*) echo "::error::Replace [YOUR-PASSWORD] in the address with the database password."; exit 1 ;; esac
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx supabase db push --remote="$DB" --yes

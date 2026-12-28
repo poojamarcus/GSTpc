@@ -29,10 +29,10 @@ The code is at [poojamarcus/GSTpc](https://github.com/poojamarcus/GSTpc). The ch
 ### 2. Two databases (You approve, Tech does it)
 1. You: sign up at supabase.com, create an organisation for the company, and choose the **Pro** plan.
 2. Create two projects in the region **Mumbai (ap-south-1)**: `power-crest-staging` and `power-crest-production`. Save each database password in your password manager.
-3. For each project, Tech presses **Connect**, takes the *Session pooler* address (user `postgres.PROJECTREF`), and creates the tables. `supabase/seed.sql` must **never** be run there.
+3. For each project, press **Connect** and take the *Session pooler* address (user `postgres.PROJECTREF`, port 5432). Save it in GitHub under Settings, Secrets and variables, Actions: `STAGING_DATABASE_URL` for staging, `ADMIN_DATABASE_URL` for production. Then create the tables under Actions, **Database**, Run workflow. `supabase/seed.sql` must **never** be run there. The same from a computer:
 
 ```bash
-npx supabase db push --db-url "$ADMIN_DATABASE_URL"
+npx supabase db push --remote="$ADMIN_DATABASE_URL"
 ```
 
 4. In the SQL Editor, give the app's restricted login a long random password. Use a different one for each project: `alter role app_server password '...';`

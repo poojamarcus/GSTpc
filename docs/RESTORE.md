@@ -57,7 +57,7 @@ Otherwise:
 
 ```bash
 npm ci
-npx supabase db push --db-url "$ADMIN_DATABASE_URL"
+npx supabase db push --remote="$ADMIN_DATABASE_URL"
 ```
 
 4. **Put the new project's values in the shell**: `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `ADMIN_DATABASE_URL` (the same address) and `DATABASE_CA_CERT`.
