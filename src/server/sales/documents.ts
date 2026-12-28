@@ -128,7 +128,7 @@ export async function copyAs(sql: Sql, from: DocType, id: string, to: DocType): 
     ...source, id: "", version: "", type: to, documentDate: today, lines,
     dueDate: days === null ? "" : new Date(Date.parse(`${today}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10),
     terms: DOCS[to].table === "invoices" ? company.invoice_terms : note ? "" : source.terms,
-    returnToStock: false, noteReason: "return",
+    returnToStock: false, noteReason: to === "debit_note" ? "price_change" : "return",
   };
   const { data, problem } = check(draftSchema, values);
   if (problem) return fail(`This could not be copied. ${Object.values(!problem.ok ? problem.fields ?? {} : {}).join(" ")}`);

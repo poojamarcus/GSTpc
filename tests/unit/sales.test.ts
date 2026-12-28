@@ -87,3 +87,9 @@ it("builds safe share links", () => {
   expect(whatsappLink("12345", "x")).toBe("https://wa.me/?text=x");
   expect(mailLink("a@b.c?bcc=evil@x.y", "s", "b")).toBe("mailto:a@b.c%3Fbcc%3Devil@x.y?subject=s&body=b");
 });
+it("refuses returned goods as the reason for a debit note", () => {
+  const note = (type: "credit_note" | "debit_note", noteReason: string) => draftSchema.safeParse({ ...emptyDraft(type, "2026-12-28", id(30), ""), customerId: id(20), lines: [{ itemId: id(1), description: "", quantity: "1", unitPrice: "1", discountPercent: "0", serials: "" }], noteReason });
+  expect(note("credit_note", "return").success).toBe(true);
+  expect(note("debit_note", "price_change").success).toBe(true);
+  expect(note("debit_note", "return").error?.issues[0].path).toEqual(["noteReason"]);
+});

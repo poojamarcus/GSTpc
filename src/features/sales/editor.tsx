@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/page";
 import type { ProjectPick } from "@/server/projects/load";
 import { useAutosave, useDraft } from "@/components/use-draft";
 import { computeDraft, supplyOf } from "@/lib/sales/compute";
-import { CHALLAN_PURPOSES, DOCS, NOTE_REASONS, type SaleCategory, type SaleCustomer, type SaleGstin, type SaleItem } from "@/lib/sales/types";
+import { CHALLAN_PURPOSES, DEBIT_REASONS, DOCS, NOTE_REASONS, type SaleCategory, type SaleCustomer, type SaleGstin, type SaleItem } from "@/lib/sales/types";
 import { draftSchema, emptyLine, type DraftValues, type LineValues } from "@/lib/schemas/sales";
 import { formatINR } from "@/lib/tax/money";
 import { OUTSIDE_INDIA, STATES } from "@/lib/tax/states";
@@ -106,7 +106,7 @@ export function DraftEditor({ initial, data, warning }: { initial: DraftValues; 
             {!isNote && data.projects.some((p) => p.customerId === v.customerId) && <Field label="Project" name="projectId" value={v.projectId} error={err("projectId")} hint="For your profit figures. Not printed."
               onChange={(e) => { const p = data.projects.find((x) => x.id === e.target.value); set({ projectId: e.target.value, ...(p?.siteId ? { shippingAddressId: p.siteId } : {}) }); }}><option value="">None</option>{data.projects.filter((p) => p.customerId === v.customerId).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Field>}
             {isNote && <>
-              <Field label="Reason" name="noteReason" value={v.noteReason} onChange={(e) => set({ noteReason: e.target.value })}><Options of={NOTE_REASONS} /></Field>
+              <Field label="Reason" name="noteReason" value={v.noteReason} error={err("noteReason")} onChange={(e) => set({ noteReason: e.target.value })}><Options of={v.type === "debit_note" ? DEBIT_REASONS : NOTE_REASONS} /></Field>
               <p className="self-end text-sm text-muted md:col-span-3">For invoice {data.invoice?.number}. The customer, place of supply and tax rates come from that invoice.{v.type === "credit_note" && " Keep only the lines and quantities being credited."}</p>
               {v.type === "credit_note" && <Check label="Put the returned goods back into stock" name="returnToStock" checked={v.returnToStock} onChange={(e) => set({ returnToStock: e.target.checked })} />}
             </>}

@@ -156,6 +156,22 @@ test("credit note brings one inverter back and lowers the balance", async () => 
   await expect(store.getByRole("listitem").filter({ hasText: "Test inverter" })).toContainText("2 NOS");
 });
 
+test("debit note charges more, and cannot say that goods were returned", async () => {
+  const p = founder;
+  await p.goto(`/invoices/${goodsInvoice}`);
+  await p.getByRole("button", { name: "Create debit note" }).click();
+  await expect(p.getByRole("heading", { name: "Draft debit note" })).toBeVisible();
+  const reason = p.getByLabel("Reason", { exact: true });
+  await expect(reason).toHaveValue("price_change");
+  await expect(reason.locator("option", { hasText: "Goods returned" })).toHaveCount(0);
+  await lineOf(p).getByLabel(/^Price/).fill("750");
+  await issue(p, "debit note");
+  await expect(p.getByText("Price or discount changed")).toBeVisible();
+  await pdf(p, `/files/documents/debit_note/${idIn(p)}`, "debit-note");
+  await p.goto(`/invoices/${goodsInvoice}`);
+  await expect(p.getByTestId("balance")).toHaveText("48,970.00"); // 47,200 and 2 x 750 with 18% GST
+});
+
 test("an advance gets a receipt voucher and is used on a later invoice", async () => {
   const p = founder;
   await p.goto("/payments/new");

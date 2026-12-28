@@ -29,7 +29,8 @@ export const draftSchema = z.object({
   noteReason: z.enum(["return", "price_change", "tax_correction", "quantity_difference", "other"]), returnToStock: z.boolean(),
   purpose: z.enum(["supply", "approval", "job_work", "other"]), vehicleNumber: text(20).transform((s) => s.toUpperCase()),
   lines: z.array(line).min(1, "Add at least one line.").max(300),
-}).refine((d) => !d.dueDate || d.dueDate >= d.documentDate, { path: ["dueDate"], message: "This is before the document date." });
+}).refine((d) => !d.dueDate || d.dueDate >= d.documentDate, { path: ["dueDate"], message: "This is before the document date." })
+  .refine((d) => d.type !== "debit_note" || d.noteReason !== "return", { path: ["noteReason"], message: "Returned goods need a credit note, not a debit note." });
 export type DraftInput = z.output<typeof draftSchema>;
 export type LineValues = { itemId: string; description: string; quantity: string; unitPrice: string; discountPercent: string; serials: string };
 export type DraftValues = Omit<{ [K in keyof DraftInput]: DraftInput[K] extends boolean ? boolean : string }, "lines" | "type"> & { type: DraftInput["type"]; lines: LineValues[] };

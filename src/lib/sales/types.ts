@@ -37,6 +37,8 @@ export const CONVERT: Record<DocType, DocType[]> = {
   tax_invoice: ["credit_note", "debit_note"], bill_of_supply: ["credit_note", "debit_note"], credit_note: [], debit_note: [],
 };
 export const NOTE_REASONS = { return: "Goods returned", price_change: "Price or discount changed", tax_correction: "Tax charged wrongly", quantity_difference: "Quantity was different", other: "Other" } as const;
+/** A debit note charges more, so goods coming back can never be its reason. */
+export const DEBIT_REASONS = { price_change: NOTE_REASONS.price_change, tax_correction: NOTE_REASONS.tax_correction, quantity_difference: NOTE_REASONS.quantity_difference, other: NOTE_REASONS.other };
 export const CHALLAN_PURPOSES = { supply: "Supply, invoice to follow", approval: "On approval", job_work: "Job work", other: "Other, not a sale" } as const;
 export const PAYMENT_MODES = { bank: "Bank transfer", upi: "UPI", cheque: "Cheque", cash: "Cash", card: "Card" } as const;
 
