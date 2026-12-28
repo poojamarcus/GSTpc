@@ -92,8 +92,12 @@ const unpay = protectedAction(OFFICE, cancelSchema, async (s, c) => {
 export async function cancelVendorPayment(p: Prev, f: FormData) { return unpay(p, f); }
 
 const expense = protectedCall(OFFICE, expenseSchema, async (s, e): Promise<ActionResult<{ id: string }>> => {
-  const [r] = await s.db((sql) => sql`select app.record_expense(${e.requestId}, ${e.date}, ${e.category}, ${e.paidTo}, ${e.description}, ${e.amount}, ${e.mode}, ${e.reference}, ${e.fileId ? [e.fileId as string] : []}::uuid[]) as id`);
-  return { ok: true, data: { id: r.id } };
+  const id = await s.db(async (sql) => {
+    const [r] = await sql`select app.record_expense(${e.requestId}, ${e.date}, ${e.category}, ${e.paidTo}, ${e.description}, ${e.amount}, ${e.mode}, ${e.reference}, ${e.fileId ? [e.fileId as string] : []}::uuid[]) as id`;
+    if (e.projectId) await sql`select app.set_project('expenses', ${r.id}, ${e.projectId as string})`;
+    return r.id as string;
+  });
+  return { ok: true, data: { id } };
 });
 export async function recordExpense(input: unknown) { return expense(input); }
 const unspend = protectedAction(OFFICE, cancelSchema, async (s, c) => {

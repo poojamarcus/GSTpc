@@ -26,6 +26,9 @@ Next.js 16 App Router, TypeScript 6 (7 is not supported by typescript-eslint yet
 - Drafts save themselves through `src/components/use-draft.ts`.
 - Uploaded files: `uploadFile` checks the real type; they are served only by `/files/attachments/[id]`, the one path our own pages may frame.
 - PDFs: `src/server/pdf`, drawn from the snapshot saved at issue. Place fixed footers from the top of the page, not the bottom.
+- Projects: the `project_id` label is the only thing that may change on an issued document, through `app.set_project`. Contract value is the sum of the billing stages. Profit comes from the `project_figures` view.
+- Reports: `src/lib/reports/types.ts` lists them with their roles; `src/server/reports/load.ts` has one loader each, used by the page, Excel, PDF and the Home page. A Home figure must come from the same loader as the report it links to; `tests/db/reports.test.ts` proves they agree. Charts are small server-drawn SVGs (no Recharts), with percentages instead of inline styles.
+- Every download is recorded with `app.record_export`. New tables join the full copy by themselves.
 - Excel goes only through `src/server/excel.ts`.
 - Pages start with `requireScreen(path)`. Add screens to `src/lib/roles.ts`.
 - Raise user-facing database errors with `errcode = 'P0001'`; the text is shown as is.

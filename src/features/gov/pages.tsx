@@ -12,7 +12,7 @@ import { DOCS, type DocType } from "@/lib/sales/types";
 import { formatINR } from "@/lib/tax/money";
 import { STATES } from "@/lib/tax/states";
 import type { Sql } from "@/server/db";
-import { loadEway, onHoldChanges, pendingIrn } from "@/server/gov/documents";
+import { ewayExpiring, ewayNeeded, loadEway, onHoldChanges, pendingIrn } from "@/server/gov/documents";
 import { usesProvider } from "@/server/gov/load";
 import { loadDocument } from "@/server/sales/documents";
 import { requireScreen } from "@/server/session";
@@ -32,14 +32,14 @@ const LIVE = (sql: Sql) => sql`select e.*, coalesce(i.number, c.number) as doc_n
 
 export async function EwayList({ searchParams }: { searchParams: Params }) {
   const s = await requireScreen("/eway-bills");
-  const old = (await searchParams).show === "old";
+  const show = (await searchParams).show, old = show === "old", ending = show === "ending";
   const editor = canEdit(s.role, "eway");
   const { needed, rows, max } = await s.db(async (sql) => {
     const l = await limits(sql, "eway_document_age");
     return {
       max: l.eway_document_age,
-      needed: old ? [] : await sql`select source, id, document_type, number, document_date, customer, value, purpose, limit_amount from eway_movements where required and eway_id is null and document_date >= app.today() - ${l.eway_document_age}::int order by document_date desc, number desc limit 200`,
-      rows: [...(await sql<Listed[]>`${LIVE(sql)} where ${old ? sql`e.status in ('cancelled', 'closed', 'not_needed') or e.valid_until < now() - interval '1 day'` : sql`e.status = 'prepared' or (e.status = 'active' and (e.valid_until is null or e.valid_until >= now() - interval '1 day'))`}
+      needed: old || ending ? [] : await sql`select source, id, document_type, number, document_date, customer, value, purpose, limit_amount ${ewayNeeded(sql)} order by document_date desc, number desc limit 200`,
+      rows: [...(await sql<Listed[]>`${LIVE(sql)} where ${ending ? sql`e.id in (select id from eway_bills where ${ewayExpiring(sql)})` : old ? sql`e.status in ('cancelled', 'closed', 'not_needed') or e.valid_until < now() - interval '1 day'` : sql`e.status = 'prepared' or (e.status = 'active' and (e.valid_until is null or e.valid_until >= now() - interval '1 day'))`}
         order by e.valid_until nulls first, e.created_at desc limit 200`)],
     };
   });
@@ -50,12 +50,12 @@ export async function EwayList({ searchParams }: { searchParams: Params }) {
   return (
     <>
       <PageHead title="E-way bills" intro="Needed before goods worth more than the limit leave. You make them on the government portal and record the number here." />
-      <nav aria-label="Filter" className="mb-4 flex gap-4 text-sm">{[["", "Now"], ["old", "Finished"]].map(([v, l]) => <Link key={v} href={`/eway-bills${v && "?show=old"}`} aria-current={old === !!v ? "page" : undefined} className={clsx("py-1", old === !!v ? "font-semibold text-brand underline underline-offset-4" : "text-muted hover:text-ink")}>{l}</Link>)}</nav>
+      <nav aria-label="Filter" className="mb-4 flex gap-4 text-sm">{[["", "Now"], ["ending", "Ending soon"], ["old", "Finished"]].map(([v, l]) => <Link key={v} href={`/eway-bills${v && `?show=${v}`}`} aria-current={(old ? "old" : ending ? "ending" : "") === v ? "page" : undefined} className={clsx("py-1", (old ? "old" : ending ? "ending" : "") === v ? "font-semibold text-brand underline underline-offset-4" : "text-muted hover:text-ink")}>{l}</Link>)}</nav>
       <div className="space-y-6">
-        {!old && <section aria-label="Needs an e-way bill"><h2 className="mb-2 font-semibold">Needs an e-way bill</h2>
+        {!old && !ending && <section aria-label="Needs an e-way bill"><h2 className="mb-2 font-semibold">Needs an e-way bill</h2>
           <RowList empty={`Nothing. Documents of the last ${max} days were checked.`} rows={needed.map((n) => ({ id: n.id, href: editor ? `/eway-bills/new?from=${n.source}&id=${n.id}` : `/${n.source === "invoices" ? "invoices" : "challans"}/${n.id}`, title: n.number, side: `Rs ${formatINR(n.value)}`,
             detail: `${n.customer}, ${dmy(n.document_date)}${n.purpose === "job_work" ? ", job work" : `, limit Rs ${formatINR(n.limit_amount)}`}` }))} /></section>}
-        {!old && <section aria-label="Prepared"><h2 className="mb-2 font-semibold">Prepared, waiting for its number</h2>
+        {!old && !ending && <section aria-label="Prepared"><h2 className="mb-2 font-semibold">Prepared, waiting for its number</h2>
           <RowList empty="None." rows={prepared.map((r) => ({ id: r.id, href: `/eway-bills/${r.id}`, title: about(r), detail: `${r.distance_km} km, ${r.mode ? MODES[r.mode].toLowerCase() : "vehicle not known yet"}`, side: `Rs ${formatINR(r.value)}` }))} />
           {editor && <Card className="mt-3" title="Do them together"><div className="grid gap-6 md:grid-cols-2">
             <ol className="list-decimal space-y-2 pl-5 text-sm"><li>{prepared.some((p) => s.role !== "store" || !p.invoice_id) ? <><a href="/files/eway" className="text-brand underline">Download the file</a> with all prepared e-way bills.</> : "Prepare an e-way bill. The file to download then appears here."}</li><li>Sign in to <Portal href={EWAY_PORTAL} name="the e-way bill portal" /> and open E-Waybill, then Generate Bulk.</li><li>Upload the file and press Generate.</li><li>Save the result as Excel, and choose it here.</li></ol>

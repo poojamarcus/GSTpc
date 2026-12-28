@@ -8,6 +8,6 @@ const hash = (s: string) => createHash("sha256").update(s).digest();
 export async function POST(request: Request) {
   const secret = env().CRON_SECRET;
   if (!secret || !timingSafeEqual(hash(request.headers.get("authorization") ?? ""), hash(`Bearer ${secret}`))) return new Response("Not found", { status: 404 });
-  const [r] = await pool()`select app.send_filing_reminders() as sent`;
-  return Response.json({ sent: r.sent });
+  const [r] = await pool()`select app.send_filing_reminders() as sent, app.send_stock_alerts() as stock`;
+  return Response.json({ sent: r.sent, stock: r.stock });
 }

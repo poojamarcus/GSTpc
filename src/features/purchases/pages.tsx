@@ -19,7 +19,9 @@ import { loadBuyItems, loadFiles, loadLines, loadPurchase, loadUnits, loadVendor
 import { loadSources, openBills } from "@/server/purchases/lists";
 import { plain } from "@/server/sales/documents";
 import { loadCategories, loadGstins } from "@/server/sales/lists";
+import { loadProjects } from "@/server/projects/load";
 import { requireScreen } from "@/server/session";
+import { ProjectCard } from "@/features/projects/label";
 import { MoveCredit } from "@/features/gst/controls";
 import { monthLabel } from "@/lib/gst/types";
 import { ApproveForm, CancelBill, CancelExpense, CancelOrder, CancelReceipt, CancelVendorPayment, CloseOrder, DecideCredit, DeleteFile, InboxUpload, UsePayment } from "./controls";
@@ -96,7 +98,7 @@ function LineList({ lines, doc, decide }: { lines: PurchaseLineRow[]; doc: Recor
 async function editorData(sql: Sql, v?: PurchaseValues): Promise<Omit<EditorData, "files">> {
   const vendors = await loadVendors(sql);
   if (v?.vendorId && !vendors.some((x) => x.id === v.vendorId)) vendors.unshift(...(await loadVendors(sql, [v.vendorId])));
-  return { vendors, items: await loadBuyItems(sql, v?.lines.map((l) => l.itemId).filter(Boolean)), units: await loadUnits(sql), categories: await loadCategories(sql), gstins: await loadGstins(sql),
+  return { vendors, items: await loadBuyItems(sql, v?.lines.map((l) => l.itemId).filter(Boolean)), units: await loadUnits(sql), categories: await loadCategories(sql), gstins: await loadGstins(sql), projects: await loadProjects(sql, v?.projectId),
     ...(v?.type === "bill" ? await loadSources(sql, { orderId: v.orderId, receiptId: v.receiptId }) : { orders: [], receipts: [] }) };
 }
 const NEED = <Message tone="info">Add your GSTIN in Company settings and at least one vendor first.</Message>;
@@ -119,14 +121,15 @@ export async function OrderList({ searchParams }: { searchParams: Search }) {
     </>
   );
 }
-export async function OrderNew() {
+export async function OrderNew({ searchParams }: { searchParams: Search }) {
   const s = await requireScreen("/orders");
   if (!canEdit(s.role, "purchases")) notFound();
+  const project = wanted((await searchParams).project);
   const { data, address } = await s.db(async (sql) => ({ data: await editorData(sql), address: (await sql`select c.legal_name, g.address_line1, g.address_line2, g.city, g.pincode from gstin_registrations g, company c where g.is_active order by g.created_at limit 1`)[0] }));
   const head = <PageHead title="New purchase order" />;
   if (!data.gstins.length || !data.vendors.length) return <>{head}{NEED}</>;
   const to = [address.legal_name, address.address_line1, address.address_line2, [address.city, address.pincode].filter(Boolean).join(" ")].filter(Boolean).join("\n");
-  return <>{head}<PurchaseEditor data={{ ...data, files: [] }} initial={{ ...emptyPurchase("order", todayInIndia(), data.gstins[0].id), deliveryAddress: to }} /></>;
+  return <>{head}<PurchaseEditor data={{ ...data, files: [] }} initial={{ ...emptyPurchase("order", todayInIndia(), data.gstins[0].id), deliveryAddress: to, projectId: data.projects.find((p) => p.id === project)?.id ?? "" }} /></>;
 }
 export async function OrderPage({ params, searchParams }: { params: Id; searchParams: Search }) {
   const s = await requireScreen("/orders");
@@ -139,11 +142,11 @@ export async function OrderPage({ params, searchParams }: { params: Id; searchPa
     return { o, edit: null, lines: await loadLines(sql, "order", id), progress: await sql`select * from order_lines_progress where order_id = ${id} order by first`,
       receipts: await sql`select id, number, received_on, status from goods_receipts where purchase_order_id = ${id} order by received_on, number`,
       bills: await sql`select id, bill_number, document_type, status, total from purchase_bills where purchase_order_id = ${id} order by bill_date`,
-      contacts: await sql`select phone, email from contacts where vendor_id = ${o.vendor_id} and is_active order by created_at`, company: (await sql`select coalesce(trade_name, legal_name) as name from company`)[0] };
+      contacts: await sql`select phone, email from contacts where vendor_id = ${o.vendor_id} and is_active order by created_at`, projects: await loadProjects(sql, o.project_id ?? ""), company: (await sql`select coalesce(trade_name, legal_name) as name from company`)[0] };
   });
   if (!x) notFound();
   if (x.edit) return <><PageHead title="Draft purchase order" /><PurchaseEditor key={id} initial={x.edit.values} data={{ ...x.edit.data, files: [] }} /></>;
-  const { o, lines, progress, receipts, bills, contacts, company } = x;
+  const { o, lines, progress, receipts, bills, contacts, company, projects } = x;
   const text = `Dear ${o.vendor},\n\nPlease find our purchase order ${o.number} dated ${dmy(o.document_date)} for Rs ${formatINR(o.total)}.${o.expected_date ? ` We need the goods by ${dmy(o.expected_date)}.` : ""}\nPlease confirm.\n\nRegards,\n${company.name}`;
   return (
     <>
@@ -170,6 +173,7 @@ export async function OrderPage({ params, searchParams }: { params: Id; searchPa
               <a href={whatsappLink(contacts.find((c) => c.phone)?.phone ?? "", text)} target="_blank" rel="noopener" className={wide}>Write WhatsApp message</a>
               <p className="text-sm text-muted">These open a ready message. Attach the PDF yourself before sending.</p></>}
           </div></Card>}
+          <ProjectCard table="purchase_orders" id={id} projectId={o.project_id} projects={projects} editable={office} />
           {o.status === "sent" && office && <><CloseOrder id={id} /><CancelOrder id={id} /></>}
         </aside>
       </div>
@@ -312,9 +316,10 @@ export async function BillNew({ searchParams }: { searchParams: Search }) {
       const [o] = src.orderId ? await sql`select interstate from purchase_orders where id = ${src.orderId}` : [];
       const isReceipt = !!wanted(p.receipt);
       const state = gstins.find((g) => g.id === src.gstinId)?.stateCode;
-      Object.assign(start, { vendorId: src.vendorId, gstinId: src.gstinId, orderId: src.orderId, receiptId: isReceipt ? src.id : "", ...(isReceipt ? { receivedOn: src.date } : {}), ...(src.lines.length ? { lines: src.lines } : {}),
+      Object.assign(start, { vendorId: src.vendorId, gstinId: src.gstinId, orderId: src.orderId, receiptId: isReceipt ? src.id : "", projectId: src.projectId, ...(isReceipt ? { receivedOn: src.date } : {}), ...(src.lines.length ? { lines: src.lines } : {}),
         interstate: o ? o.interstate : !!vendor && (vendor.registration === "overseas" || vendor.stateCode !== state) });
     }
+    start.projectId ||= data.projects.find((j) => j.id === wanted(p.project))?.id ?? "";
     return { start, files, data };
   });
   if (!x) notFound();
@@ -353,13 +358,13 @@ export async function BillPage({ params, searchParams }: { params: Id; searchPar
     if (b.status === "draft" && office && !p.check) { const values = (await loadPurchase(sql, "bill", id))!; return { b, files, edit: { values, data: { ...(await editorData(sql, values)), against: b.against_number && { number: b.against_number as string } } } }; }
     return { b, files, edit: null, lines: await loadLines(sql, "bill", id), match: [...(await sql<Match[]>`select * from app.match_bill(${id})`)],
       payments: await sql`select a.id, a.amount, m.id as payment_id, m.paid_on, m.status from payment_made_allocations a join payments_made m on m.id = a.payment_id where a.bill_id = ${id} order by m.paid_on`,
-      notes: await sql`select id, bill_number, status, total from purchase_bills where against_bill_id = ${id} order by bill_date` };
+      notes: await sql`select id, bill_number, status, total from purchase_bills where against_bill_id = ${id} order by bill_date`, projects: b.document_type === "bill" ? await loadProjects(sql, b.project_id ?? "") : [] };
   });
   if (!x) notFound();
   const { b, files } = x;
   const name = PURCHASES[b.document_type as "bill" | "credit_note"].name;
   if (x.edit) return <><PageHead title={`Draft ${name}`} /><PurchaseEditor key={id} initial={x.edit.values} data={{ ...x.edit.data, files }} /></>;
-  const { lines, match, payments, notes } = x;
+  const { lines, match, payments, notes, projects } = x;
   const today = todayInIndia();
   const checking = b.status === "draft" && office;
   const approved = b.status === "approved";
@@ -401,6 +406,7 @@ export async function BillPage({ params, searchParams }: { params: Id; searchPar
             {owing && <Link href={`/vendor-payments/new?bill=${id}`} className={wideMain}>Record payment</Link>}
             <Link href={`/bills/new?against=${id}`} className={wide}>Enter vendor credit note</Link></div></Card>}
           {files.length > 0 && <FileView files={files} />}
+          {approved && isBill && <ProjectCard table="purchase_bills" id={id} projectId={b.project_id} projects={projects} editable={office} />}
           {approved && office && month && !b.reverse_charge && <MoveCredit id={id} month={month.slice(0, 7)} />}
           {approved && office && <CancelBill id={id} name={name} />}
         </aside>
@@ -514,16 +520,16 @@ export async function ExpenseList({ searchParams }: { searchParams: Search }) {
 export async function ExpenseNew({ searchParams }: { searchParams: Search }) {
   const s = await requireScreen("/expenses");
   if (!canEdit(s.role, "purchases")) notFound();
-  const id = wanted((await searchParams).file);
-  const [f] = id ? await s.db((sql) => sql`select id, file_name, content_type from attachments where id = ${id} and bill_id is null and expense_id is null and filing_id is null`) : [];
-  return <><PageHead title="Add an expense" /><ExpenseForm data={{ today: todayInIndia(), requestId: randomUUID(), file: f && { id: f.id, name: f.file_name, type: f.content_type } }} /></>;
+  const p = await searchParams, id = wanted(p.file);
+  const { f, projects } = await s.db(async (sql) => ({ projects: await loadProjects(sql), f: id ? (await sql`select id, file_name, content_type from attachments where id = ${id} and bill_id is null and expense_id is null and filing_id is null`)[0] : undefined }));
+  return <><PageHead title="Add an expense" /><ExpenseForm data={{ today: todayInIndia(), requestId: randomUUID(), projects: projects.map(({ id, name }) => ({ id, name })), project: projects.find((j) => j.id === wanted(p.project))?.id ?? "", file: f && { id: f.id, name: f.file_name, type: f.content_type } }} /></>;
 }
 export async function ExpensePage({ params, searchParams }: { params: Id; searchParams: Search }) {
   const s = await requireScreen("/expenses");
   const id = await uuidOf(params);
-  const x = await s.db(async (sql) => { const [e] = await sql`select * from expenses where id = ${id}`; return e && { e, files: await loadFiles(sql, "expense_id", id) }; });
+  const x = await s.db(async (sql) => { const [e] = await sql`select * from expenses where id = ${id}`; return e && { e, files: await loadFiles(sql, "expense_id", id), projects: await loadProjects(sql, e.project_id ?? "") }; });
   if (!x) notFound();
-  const { e, files } = x;
+  const { e, files, projects } = x;
   const live = e.status === "recorded";
   return (
     <>
@@ -532,6 +538,7 @@ export async function ExpensePage({ params, searchParams }: { params: Id; search
       <div className={clsx("grid items-start gap-6", files.length > 0 && "lg:grid-cols-2")}>
         <div className="space-y-6"><Card>{!live && <p className="mb-3 font-semibold text-danger">Cancelled</p>}
           <Facts of={[["Date", dmy(e.spent_on)], ["What for", EXPENSE_CATEGORIES[e.category as keyof typeof EXPENSE_CATEGORIES]], ["How", [mode(e.mode), e.reference].filter(Boolean).join(", ")], ["Details", e.description], ["Cancelled because", e.cancel_reason]]} /></Card>
+          {live && <ProjectCard table="expenses" id={id} projectId={e.project_id} projects={projects} editable={canEdit(s.role, "purchases")} />}
           {live && canEdit(s.role, "purchases") && <CancelExpense id={id} />}</div>
         <FileView files={files} />
       </div>

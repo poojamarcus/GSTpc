@@ -15,7 +15,9 @@ import type { Sql } from "@/server/db";
 import { copyLabels } from "@/server/pdf/document";
 import { loadDocument, loadDraft, plain, type DocRow } from "@/server/sales/documents";
 import { loadCategories, loadCustomers, loadGstins, loadItems } from "@/server/sales/lists";
+import { loadProjects } from "@/server/projects/load";
 import { requireScreen } from "@/server/session";
+import { ProjectCard } from "../projects/label";
 import { GovCards, GovWarnings, lacksIrn, loadGov } from "../gov/cards";
 import { CancelForm, CopyButton } from "./controls";
 import { DraftEditor } from "./editor";
@@ -78,19 +80,22 @@ export async function DocumentList({ section, searchParams }: { section: Section
   );
 }
 
-const pickers = async (sql: Sql, usedItems: string[] = []) => ({ customers: await loadCustomers(sql), items: await loadItems(sql, usedItems, true), categories: await loadCategories(sql), gstins: await loadGstins(sql) });
+const pickers = async (sql: Sql, usedItems: string[] = [], project = "") => ({ projects: await loadProjects(sql, project), customers: await loadCustomers(sql), items: await loadItems(sql, usedItems, true), categories: await loadCategories(sql), gstins: await loadGstins(sql) });
 
 export async function DocumentNew({ section, searchParams }: { section: Section; searchParams: Params }) {
   const s = await requireScreen(`/${section}`);
   const { table, first, newTypes } = SECTIONS[section];
   if (!canWriteDoc(s.role, table) || !newTypes.length) notFound();
-  const wanted = (await searchParams).type;
+  const query = await searchParams, wanted = query.type;
   const type = newTypes.find((t) => t === wanted) ?? first;
   const [data, company] = await s.db(async (sql) => [await pickers(sql), (await sql`select invoice_terms from company`)[0]] as const);
   const head = <PageHead title={`New ${DOCS[type].name}`} />;
   if (!data.gstins.length) return <>{head}<Message tone="info">Add your GSTIN in Company settings first. It decides the numbering and the kind of GST.</Message></>;
   if (!data.customers.length || !data.items.length) return <>{head}<Message tone="info">Add at least one customer and one item first.</Message></>;
-  return <>{head}<DraftEditor data={data} initial={emptyDraft(type, todayInIndia(), data.gstins[0].id, table === "invoices" ? company.invoice_terms : "")} /></>;
+  const start = emptyDraft(type, todayInIndia(), data.gstins[0].id, table === "invoices" ? company.invoice_terms : "");
+  const project = data.projects.find((p) => p.id === query.project);
+  if (project && data.customers.some((c) => c.id === project.customerId)) Object.assign(start, { customerId: project.customerId, projectId: project.id, shippingAddressId: project.siteId });
+  return <>{head}<DraftEditor data={data} initial={start} /></>;
 }
 
 export async function DocumentPage({ section, params, searchParams }: { section: Section; params: Promise<{ id: string }>; searchParams: Params }) {
@@ -106,7 +111,7 @@ export async function DocumentPage({ section, params, searchParams }: { section:
     const [customer] = await loadCustomers(sql, [doc.customer_id]);
     if (doc.status === "draft" && canWriteDoc(s.role, table)) {
       const values = (await loadDraft(sql, table, id))!;
-      const data = await pickers(sql, values.lines.map((l) => l.itemId));
+      const data = await pickers(sql, values.lines.map((l) => l.itemId), values.projectId);
       const [inv] = doc.invoice_id ? await sql`select number, document_date, place_of_supply from invoices where id = ${doc.invoice_id}` : [];
       if (!data.customers.some((c) => c.id === customer.id)) data.customers.unshift(customer);
       return { ...found, company, customer, edit: { values, data: { ...data, invoice: inv && { number: inv.number, date: inv.document_date, place: inv.place_of_supply } } } };
@@ -130,7 +135,7 @@ export async function DocumentPage({ section, params, searchParams }: { section:
     }
     if (section === "challans") add("invoices", await sql<R>`select id, document_type, number, status from invoices where challan_id = ${id}`);
     if (section === "invoices") add("notes", await sql<R>`select id, document_type, number, status from credit_debit_notes where invoice_id = ${id}`);
-    return { ...found, company, customer, edit: null, gov: await loadGov(sql, doc), balance, contacts, payments: [...payments], related };
+    return { ...found, company, customer, edit: null, gov: await loadGov(sql, doc), balance, contacts, payments: [...payments], related, projects: section === "notes" ? [] : (await loadProjects(sql, doc.project_id ?? "")).filter((p) => p.customerId === doc.customer_id) };
   });
   if (!x) notFound();
   const { doc, lines, company, customer } = x;
@@ -138,7 +143,7 @@ export async function DocumentPage({ section, params, searchParams }: { section:
   const buyer = doc.snapshot?.buyer ?? customer;
   if (x.edit) return <><PageHead title={`Draft ${type.name}`} /><DraftEditor key={doc.id} initial={x.edit.values} data={x.edit.data} warning={einvoiceApplies(company.turnover_band, doc.document_type, buyer) ? EINVOICE : undefined} /></>;
 
-  const { balance, contacts, payments, related, gov } = x;
+  const { balance, contacts, payments, related, gov, projects } = x;
   const needsIrn = lacksIrn(gov);
   const st = statusOf(doc, todayInIndia(), balance?.balance, balance?.paid);
   const hasGoods = lines.some((l) => l.parts.some((p) => p.nature === "goods"));
@@ -204,6 +209,7 @@ export async function DocumentPage({ section, params, searchParams }: { section:
               </>}
             </div>
           </Card>
+          {section !== "notes" && <ProjectCard table={table} id={doc.id} projectId={doc.project_id} projects={projects} editable={canWriteDoc(s.role, table)} />}
           {gov && <GovCards gov={gov} doc={doc} role={s.role} />}
           {issued && CONVERT[doc.document_type].some((t) => canWriteDoc(s.role, DOCS[t].table)) && <Card title="Create from this"><div className="space-y-3">
             {CONVERT[doc.document_type].filter((t) => canWriteDoc(s.role, DOCS[t].table) && (t !== "delivery_challan" || lines.some((l) => l.kind === "goods"))).map((t) => <CopyButton key={t} from={doc.document_type} id={doc.id} to={t} label={`Create ${DOCS[t].name}`} />)}</div></Card>}

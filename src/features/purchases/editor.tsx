@@ -12,11 +12,12 @@ import type { SaleCategory, SaleGstin } from "@/lib/sales/types";
 import { emptyPurchaseLine, purchaseSchema, type PurchaseLineValues, type PurchaseValues } from "@/lib/schemas/purchases";
 import { formatINR } from "@/lib/tax/money";
 import { discardPurchase, savePurchase, sendOrder } from "@/server/actions/purchases";
+import type { ProjectPick } from "@/server/projects/load";
 import { FileView, UploadButton } from "./files";
 
 /** An order or receipt that a bill can be compared with. `lines` are what is still to be billed. */
-export type Source = { id: string; number: string; date: string; vendorId: string; gstinId: string; orderId: string; lines: PurchaseLineValues[] };
-export type EditorData = { vendors: BuyVendor[]; items: BuyItem[]; units: Record<string, string>; categories: SaleCategory[]; gstins: SaleGstin[]; files: StoredFile[]; orders: Source[]; receipts: Source[]; against?: { number: string } };
+export type Source = { id: string; number: string; date: string; vendorId: string; gstinId: string; orderId: string; projectId: string; lines: PurchaseLineValues[] };
+export type EditorData = { vendors: BuyVendor[]; items: BuyItem[]; units: Record<string, string>; categories: SaleCategory[]; gstins: SaleGstin[]; projects: ProjectPick[]; files: StoredFile[]; orders: Source[]; receipts: Source[]; against?: { number: string } };
 const addDays = (date: string, days: number) => { const t = Date.parse(`${date}T00:00:00Z`); return Number.isNaN(t) ? "" : new Date(t + days * 86_400_000).toISOString().slice(0, 10); };
 const dmy = (iso: string) => iso.split("-").reverse().join("-");
 
@@ -65,7 +66,7 @@ export function PurchaseEditor({ initial, data }: { initial: PurchaseValues; dat
   };
   const link = (kind: "orderId" | "receiptId", id: string) => {
     const src = (kind === "orderId" ? data.orders : data.receipts).find((x) => x.id === id);
-    set({ [kind]: id, ...(kind === "receiptId" && src ? { receivedOn: src.date, orderId: src.orderId } : {}), ...(src && untouched && src.lines.length ? { lines: src.lines } : {}) });
+    set({ [kind]: id, ...(kind === "receiptId" && src ? { receivedOn: src.date, orderId: src.orderId } : {}), ...(src?.projectId ? { projectId: src.projectId } : {}), ...(src && untouched && src.lines.length ? { lines: src.lines } : {}) });
   };
   const linked = data.receipts.find((x) => x.id === v.receiptId) ?? data.orders.find((x) => x.id === v.orderId);
 
@@ -111,6 +112,7 @@ export function PurchaseEditor({ initial, data }: { initial: PurchaseValues; dat
             {mine(data.orders).length > 0 && <Field label="Purchase order" name="orderId" value={v.orderId} onChange={(e) => link("orderId", e.target.value)}><option value="">None</option>{mine(data.orders).map((o) => <option key={o.id} value={o.id}>{o.number}, {dmy(o.date)}</option>)}</Field>}
             {mine(data.receipts).length > 0 && <Field label="Goods receipt" name="receiptId" value={v.receiptId} onChange={(e) => link("receiptId", e.target.value)}><option value="">None</option>{mine(data.receipts).filter((x) => !v.orderId || x.orderId === v.orderId).map((o) => <option key={o.id} value={o.id}>{o.number}, {dmy(o.date)}</option>)}</Field>}
           </>}
+          {!isNote && data.projects.length > 0 && <Field label="Bought for project" name="projectId" value={v.projectId} error={err("projectId")} onChange={(e) => set({ projectId: e.target.value })}><option value="">None, general stock or use</option>{data.projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Field>}
           {isNote && <p className="text-sm text-muted md:col-span-2">Against bill {data.against?.number}. Keep only the lines and quantities being credited.</p>}
           <Field label="GST charged as" name="interstate" value={v.interstate ? "1" : "0"} disabled={isNote} onChange={(e) => set({ interstate: e.target.value === "1", cgst: "", igst: "" })}
             hint={vendor && ourState ? (vendor.stateCode === ourState ? "The vendor is in your state, so usually CGST and SGST." : "The vendor is outside your state, so usually IGST.") : undefined}><Options of={{ 0: "CGST and SGST", 1: "IGST" }} /></Field>

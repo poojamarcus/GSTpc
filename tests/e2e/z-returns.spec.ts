@@ -260,7 +260,7 @@ test("the CA pack opens in a real unzip and holds everything; the founder is tol
 
 test("sales and store reach none of it, on screen, by address or by sending the request themselves", async () => {
   for (const x of [sales, store]) {
-    for (const path of ["/returns", `/returns/${g1}`, "/reconcile", "/ims", "/ca-pack"]) { await x.goto(path); await expect(x.getByText(ME)).toHaveCount(0); await expect(x.getByRole("heading", { name: /GSTR|GST returns|IMS|CA pack/ })).toHaveCount(0); }
+    for (const path of ["/returns", `/returns/${g1}`, "/reconcile", "/ims", "/ca-pack"]) { await x.goto(path); await expect(x.getByText("Your role does not allow that screen.")).toBeVisible(); await expect(x.getByRole("heading", { name: /GSTR|GST returns|IMS|CA pack/ })).toHaveCount(0); }
     const q = `gstin=${id}&month=${month}`;
     for (const path of [`/files/returns/${g1}?as=json`, `/files/returns/${g1}?as=excel`, `/files/reconcile?${q}`, `/files/ca-pack?${q}`, `/files/tally?${q}`]) expect((await get(x, path)).status(), path).toBeGreaterThanOrEqual(400);
     for (const [k, r] of Object.entries(requests)) expect(await replay(r, x), k).toContain("Your role does not allow this.");
@@ -275,7 +275,7 @@ test("the daily address answers only to its secret", async ({ request }) => {
   expect((await request.post(url, { headers: { authorization: "Bearer wrong" } })).status()).toBe(404);
   expect((await request.get(url, { headers: good })).status()).toBeGreaterThanOrEqual(400);
   expect((await request.post(url, { headers: good })).status()).toBe(200);
-  expect(await (await request.post(url, { headers: good })).json()).toEqual({ sent: 0 });
+  expect(await (await request.post(url, { headers: good })).json()).toEqual({ sent: 0, stock: 0 });
 });
 
 test("fits a phone, and no page logged an error", async () => {

@@ -30,7 +30,7 @@ export async function savePurchase(sql: Sql, d: PurchaseInput): Promise<ActionRe
     const against = id ? (await sql`select against_bill_id from purchase_bills where id = ${id}`)[0]?.against_bill_id : d.againstId;
     const [b] = against ? await sql`select * from purchase_bills where id = ${against as string} and document_type = 'bill'` : [];
     if (!b) return fail("Open the bill and add the credit note from there.");
-    d = { ...d, againstId: b.id, vendorId: b.vendor_id, gstinId: b.gstin_id, interstate: b.interstate, reverseCharge: b.reverse_charge, orderId: null, receiptId: null };
+    d = { ...d, againstId: b.id, vendorId: b.vendor_id, gstinId: b.gstin_id, interstate: b.interstate, reverseCharge: b.reverse_charge, orderId: null, receiptId: null, projectId: null };
   }
   const gstin = (await loadGstins(sql)).find((g) => g.id === d.gstinId);
   if (!gstin) return fail("Choose your GSTIN.", { gstinId: "Choose your GSTIN." });
@@ -41,7 +41,7 @@ export async function savePurchase(sql: Sql, d: PurchaseInput): Promise<ActionRe
 
   const table = order ? "purchase_orders" : "purchase_bills";
   const row: Record<string, string | boolean | null> = {
-    gstin_id: d.gstinId, vendor_id: d.vendorId, interstate: d.interstate, notes: d.notes, taxable: r.taxable, cgst: r.cgst, sgst: r.sgst, igst: r.igst, total: r.total,
+    gstin_id: d.gstinId, vendor_id: d.vendorId, project_id: d.projectId as string | null, interstate: d.interstate, notes: d.notes, taxable: r.taxable, cgst: r.cgst, sgst: r.sgst, igst: r.igst, total: r.total,
     ...(order ? { document_date: d.documentDate, expected_date: d.dueDate as string | null, delivery_address: d.deliveryAddress, vendor_reference: d.vendorReference, terms: d.terms }
       : { document_type: d.type, bill_number: d.number, bill_date: d.documentDate, received_on: d.receivedOn, due_date: d.type === "bill" ? (d.dueDate as string | null) : null, purchase_order_id: d.orderId as string | null,
           receipt_id: d.receiptId as string | null, against_bill_id: d.type === "credit_note" ? (d.againstId as string) : null, reverse_charge: d.reverseCharge, round_off: r.roundOff }),
@@ -77,7 +77,7 @@ export async function loadPurchase(sql: Sql, kind: "order" | "bill", id: string)
   const order = kind === "order";
   return {
     id: d.id, version: d.version, type: order ? "order" : d.document_type, gstinId: d.gstin_id, vendorId: d.vendor_id, number: d.bill_number ?? "", documentDate: order ? d.document_date : d.bill_date,
-    receivedOn: order ? d.document_date : d.received_on, dueDate: (order ? d.expected_date : d.due_date) ?? "", orderId: d.purchase_order_id ?? "", receiptId: d.receipt_id ?? "", againstId: d.against_bill_id ?? "",
+    receivedOn: order ? d.document_date : d.received_on, dueDate: (order ? d.expected_date : d.due_date) ?? "", orderId: d.purchase_order_id ?? "", receiptId: d.receipt_id ?? "", againstId: d.against_bill_id ?? "", projectId: d.project_id ?? "",
     deliveryAddress: d.delivery_address ?? "", vendorReference: d.vendor_reference ?? "", interstate: d.interstate, reverseCharge: d.reverse_charge ?? false, notes: d.notes, terms: d.terms ?? "",
     cgst: order || d.interstate ? "" : d.cgst, igst: order || !d.interstate ? "" : d.igst, total: order ? "" : d.total,
     files: order ? [] : (await loadFiles(sql, "bill_id", id)).map((f) => f.id), lines: (await loadLines(sql, kind, id)).map(lineValues),

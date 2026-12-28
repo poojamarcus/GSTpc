@@ -24,8 +24,9 @@ export async function writeSheet(name: string, headers: string[], rows: Cell[][]
 }
 
 /** An amount, written as a real number so the reader can add it up. */
-export type Amt = { amount: string };
+export type Amt = { amount: string; format?: string };
 export const amt = (amount: string): Amt => ({ amount });
+export const quantity = (amount: string): Amt => ({ amount, format: "#,##,##0.###" });
 export type Sheet = { name: string; headers: string[]; rows: (Cell | Amt)[][] };
 export async function writeBook(sheets: Sheet[]): Promise<Buffer> {
   const book = new ExcelJS.Workbook();
@@ -33,7 +34,7 @@ export async function writeBook(sheets: Sheet[]): Promise<Buffer> {
     const sheet = book.addWorksheet(x.name.slice(0, 31), { views: [{ state: "frozen", ySplit: 1 }] });
     sheet.addRow(x.headers).font = { bold: true };
     // Excel keeps 15 digits, which holds any amount the database accepts.
-    for (const r of x.rows) sheet.addRow(r.map((c) => (typeof c === "string" ? safeCell(c) : new D(c.amount).toNumber()))).eachCell((c) => { c.numFmt = typeof c.value === "number" ? "#,##,##0.00" : "@"; });
+    for (const r of x.rows) sheet.addRow(r.map((c) => (typeof c === "string" ? safeCell(c) : new D(c.amount).toNumber()))).eachCell((c, i) => { const v = r[i - 1]; c.numFmt = typeof v === "object" ? v.format ?? "#,##,##0.00" : "@"; });
     sheet.columns.forEach((c, i) => { c.width = Math.min(45, Math.max(12, x.headers[i].length + 2, ...x.rows.slice(0, 200).map((r) => { const v = r[i]; return v === undefined ? 0 : (typeof v === "string" ? v : v.amount).length + 2; }))); });
   }
   return Buffer.from(await book.xlsx.writeBuffer());

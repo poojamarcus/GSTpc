@@ -1,6 +1,8 @@
 import "server-only";
+import { z } from "zod";
 import { hsnDigits, ITEM_KINDS, itemSchema } from "@/lib/schemas/item";
 import { customerSchema, vendorSchema } from "@/lib/schemas/party";
+import { todayInIndia } from "@/lib/tax/dates";
 import { gstinProblem, normaliseGstin, stateOfGstin } from "@/lib/tax/gstin";
 import { OUTSIDE_INDIA, STATES } from "@/lib/tax/states";
 import { check } from "../action";
@@ -8,7 +10,7 @@ import type { Sql } from "../db";
 import { saveItem, taxOptions, turnoverBand } from "./items";
 import { saveParty } from "./parties";
 
-export type ImportKind = "customers" | "vendors" | "items";
+export type ImportKind = "customers" | "vendors" | "items" | "stock";
 export type RowError = { line: number; name: string; problems: string[] };
 type Row = { line: number; cells: Record<string, string> };
 
@@ -17,6 +19,7 @@ export const COLUMNS: Record<ImportKind, string[]> = {
   customers: PARTY,
   vendors: [...PARTY, "MSME status", "Udyam number"],
   items: ["Code", "Name", "Description", "Type", "HSN or SAC", "Installation SAC", "Unit", "Sale price", "Purchase price", "Tax rate", "Track stock", "Track serial numbers", "Low stock level", "Warranty months"],
+  stock: ["Code", "Quantity", "Date", "Serial numbers"],
 };
 const partyHelp = (types: string) => [
   "Fill the first sheet, one row for each. Do not rename the columns.",
@@ -33,7 +36,14 @@ export const HELP: Record<ImportKind, string[]> = {
     "Installation SAC: only for solar epc.",
     "Unit: a 3-letter GST code such as NOS, SET, MTR or KGS.",
     "Tax rate: the exact name from the Tax rates screen.",
-    "Track stock and Track serial numbers: yes or no. Opening stock is entered afterwards, on the Stock screen.",
+    "Track stock and Track serial numbers: yes or no. Opening stock goes in afterwards, with its own template.",
+  ],
+  stock: [
+    "Fill the first sheet, one row for each item in stock. Import the items first.",
+    "Code: the item code in the app. The item must have \"Track stock\" on.",
+    "Quantity: what you counted. Date: the day you counted, DD-MM-YYYY.",
+    "Serial numbers: only for items with serial numbers. One for each piece, separated by commas.",
+    "Opening stock can be entered once for each item.",
   ],
 };
 
@@ -71,10 +81,38 @@ const LABEL: Record<string, string> = {
   trackStock: "Track stock", trackSerials: "Track serial numbers", lowStockLevel: "Low stock level", warrantyMonths: "Warranty months",
 };
 
+type Ready = { line: number; save: (sql: Sql) => Promise<unknown> }[];
+async function prepareStock(sql: Sql, rows: Row[]): Promise<{ ready: Ready; errors: RowError[] }> {
+  const errors: RowError[] = [], ready: Ready = [], seen = new Map<string, number>(), used = new Map<string, number>(), today = todayInIndia();
+  const items = new Map((await sql`select i.id, i.code, i.name, i.track_stock, i.track_serials, exists (select from stock_movements where item_id = i.id and reason = 'opening') as opened from items i where i.is_active`).map((i) => [i.code as string, i]));
+  const taken = new Set((await sql`select item_id || ' ' || serial as k from serial_numbers`).map((r) => r.k as string));
+  for (const { line, cells: c } of rows) {
+    const problems: string[] = [], code = c.Code.trim().toUpperCase(), i = items.get(code), quantity = c.Quantity.replace(/,/g, "").trim(), date = isoFrom(c.Date);
+    const serials = c["Serial numbers"].split(/[\s,;]+/).map((x) => x.trim().toUpperCase()).filter(Boolean);
+    if (!code) problems.push("Code: Enter the item code.");
+    else if (!i) problems.push(`Code: no active item has the code ${code}.`);
+    else if (!i.track_stock) problems.push("Code: stock is not kept for this item. Turn it on in the item.");
+    else if (i.opened) problems.push("Code: opening stock was entered already. Use a correction on the Stock screen.");
+    if (code && seen.has(code)) problems.push(`Same as row ${seen.get(code)}.`);
+    seen.set(code, line);
+    if (!/^\d{1,9}(\.\d{1,3})?$/.test(quantity) || /^[0.]+$/.test(quantity)) problems.push("Quantity: Enter a number above zero, with at most 3 decimals.");
+    if (!z.iso.date().safeParse(date).success) problems.push("Date: Enter a date like 01-04-2026.");
+    else if (date > today) problems.push("Date: It cannot be in the future.");
+    if (i?.track_serials) {
+      if (String(serials.length) !== quantity.replace(/\.0+$/, "").replace(/^0+(?=\d)/, "")) problems.push(`Serial numbers: Enter one for each piece. There are ${serials.length}.`);
+      for (const n of serials) { const k = `${i.id} ${n}`; if (n.length > 60) problems.push("Serial numbers: One is too long."); if (taken.has(k) || used.has(k)) problems.push(`Serial numbers: ${n} is already recorded or repeated.`); used.set(k, line); }
+    } else if (i && serials.length) problems.push("Serial numbers: this item has none. Leave it blank.");
+    if (problems.length || !i) errors.push({ line, name: i?.name ?? (code || "(no code)"), problems });
+    else ready.push({ line, save: (tx) => tx`select app.adjust_stock(${i.id}, ${date}, ${quantity}, 'opening', 'Imported from Excel', ${serials})` });
+  }
+  return { ready, errors };
+}
+
 /** Checks every row. Returns those ready to save, and what is wrong with the rest. */
 export async function prepare(sql: Sql, kind: ImportKind, rows: Row[]) {
+  if (kind === "stock") return prepareStock(sql, rows);
   const errors: RowError[] = [];
-  const ready: { line: number; save: (sql: Sql) => Promise<string> }[] = [];
+  const ready: Ready = [];
   const seen = new Map<string, number>();
   const existing = new Set<string>();
   const taxes = kind === "items" ? await taxOptions(sql) : [];

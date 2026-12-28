@@ -129,6 +129,17 @@ The app does not make refund vouchers (Rule 51). If you return an advance, ask y
 - Challans marked "supply, invoice to follow" are left out of the documents issued table.
 - In the Tally files, bank payments use one ledger named "Bank (choose yours)". The files were checked for balance, but never imported in Tally.
 
+## Dashboard, stock and projects (Phase 7)
+
+These are the app's own methods, not GST rules.
+
+| What | How | Status |
+|---|---|---|
+| Estimated GST | Tax on sales and reverse charge, less credit in GSTR-3B 4(A), after reversals in 4(B). Leaves out the portal's credit balance, interest and typed figures | App design |
+| Credit at risk | Credit claimed on bills that are missing or different in an imported GSTR-2B. Months without an import are shown as not checked | App design |
+| Stock value | First in, first out from approved bills, without GST that can be claimed. The rest at the item's purchase price. Vendor credit notes do not lower it | App design; your CA decides the closing stock |
+| Project profit | Sales before GST, less bills, expenses, and general stock used at its average price | App design |
+
 ## Questions for your CA
 
 1. Which rate and SAC apply to your electrical supply-and-installation contracts?
@@ -155,3 +166,4 @@ The app does not make refund vouchers (Rule 51). If you return an advance, ask y
 22. Which challans belong in table 13, and how do you want a refunded advance reported?
 23. Do you need GSTR-9 this year, and who prepares it?
 24. Is 30 November after the year still the last date to claim credit on an old bill?
+25. Is first in, first out the right way to value your stock, and may the app's figure be used for closing stock?

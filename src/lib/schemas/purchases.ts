@@ -30,7 +30,7 @@ export const purchaseSchema = z.object({
   documentDate: isoDate, receivedOn: isoDate,
   /** Expected delivery on an order, payment due on a bill. */
   dueDate: optional(isoDate),
-  orderId: optional(z.uuid()), receiptId: optional(z.uuid()), againstId: optional(z.uuid()),
+  orderId: optional(z.uuid()), receiptId: optional(z.uuid()), againstId: optional(z.uuid()), projectId: optional(z.uuid()),
   deliveryAddress: text(500), vendorReference: text(60),
   interstate: z.boolean(), reverseCharge: z.boolean(),
   notes: text(2000), terms: text(2000),
@@ -52,7 +52,7 @@ export type PurchaseValues = Omit<{ [K in keyof PurchaseInput]: PurchaseInput[K]
 
 export const emptyPurchaseLine = (): PurchaseLineValues => ({ itemId: "", name: "", description: "", hsn: "", unit: "NOS", quantity: "1", unitPrice: "0", discountPercent: "0", rate: "", credit: "eligible" });
 export const emptyPurchase = (type: PurchaseInput["type"], today: string, gstinId: string): PurchaseValues => ({
-  id: "", version: "", type, gstinId, vendorId: "", number: "", documentDate: today, receivedOn: today, dueDate: "", orderId: "", receiptId: "", againstId: "", deliveryAddress: "", vendorReference: "",
+  id: "", version: "", type, gstinId, vendorId: "", number: "", documentDate: today, receivedOn: today, dueDate: "", orderId: "", receiptId: "", againstId: "", projectId: "", deliveryAddress: "", vendorReference: "",
   interstate: false, reverseCharge: false, notes: "", terms: "", cgst: "", igst: "", total: "", files: [], lines: [emptyPurchaseLine()],
 });
 
@@ -69,7 +69,7 @@ export const vendorPaymentSchema = z.object({
 
 export const expenseSchema = z.object({
   requestId: z.uuid(), date: isoDate, category: z.enum(Object.keys(EXPENSE_CATEGORIES) as [keyof typeof EXPENSE_CATEGORIES], "Choose what it was for."),
-  paidTo: required("Enter who was paid."), description: text(500), amount: amount(2, 12).refine(positive, "Enter the amount."), mode, reference: text(80), fileId: optional(z.uuid()),
+  paidTo: required("Enter who was paid."), description: text(500), amount: amount(2, 12).refine(positive, "Enter the amount."), mode, reference: text(80), fileId: optional(z.uuid()), projectId: optional(z.uuid()),
 });
 export const useBillPaymentSchema = z.object({ paymentId: z.uuid(), billId: z.uuid("Choose a bill."), amount: amount(2, 12) });
 export const approveSchema = z.object({ id: z.uuid(), version: z.string().max(60), note: text(500) });

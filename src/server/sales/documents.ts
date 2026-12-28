@@ -39,7 +39,7 @@ export async function saveDraft(sql: Sql, d: DraftInput, links: Links = {}): Pro
     place_of_supply: c.place!, place_reason: c.place === c.suggested!.state ? "" : invoice ? "As on the invoice" : d.placeReason,
     customer_reference: d.customerReference, customer_reference_date: d.customerReferenceDate as string | null, notes: d.notes, terms: d.terms,
     invoice_discount: d.invoiceDiscount, freight: d.freight, round_to_rupee: d.roundToRupee,
-    taxable: r.taxable, cgst: r.cgst, sgst: r.sgst, igst: r.igst, round_off: r.roundOff, total: r.total, ...links,
+    taxable: r.taxable, cgst: r.cgst, sgst: r.sgst, igst: r.igst, round_off: r.roundOff, total: r.total, ...links, ...(table === "credit_debit_notes" ? {} : { project_id: d.projectId as string | null }),
     ...(table === "credit_debit_notes" ? { reason: d.noteReason, return_to_stock: d.returnToStock } : {}),
     ...(table === "delivery_challans" ? { purpose: d.purpose, vehicle_number: d.vehicleNumber } : {}),
   };
@@ -74,7 +74,7 @@ export async function issueDraft(sql: Sql, type: DocType, id: string, version: s
 }
 
 export type DocRow = {
-  id: string; document_type: DocType; status: "draft" | "issued" | "cancelled"; number: string | null; document_date: string; due_date: string | null; customer_id: string; gstin_id: string;
+  id: string; document_type: DocType; status: "draft" | "issued" | "cancelled"; number: string | null; document_date: string; due_date: string | null; customer_id: string; gstin_id: string; project_id?: string | null;
   billing_address_id: string; shipping_address_id: string | null; supply: "domestic" | "sez" | "export"; under_lut: boolean; lut_reference: string; reverse_charge: boolean; place_of_supply: string; place_reason: string;
   customer_reference: string; customer_reference_date: string | null; notes: string; terms: string; invoice_discount: string; freight: string; round_to_rupee: boolean;
   taxable: string; cgst: string; sgst: string; igst: string; round_off: string; total: string; snapshot: Snapshot | null; cancel_reason: string | null; version: string;
@@ -104,7 +104,7 @@ export async function loadDraft(sql: Sql, table: DocTable, id: string): Promise<
   if (!found) return null;
   const { doc: d, lines } = found;
   return {
-    id: d.id, version: d.version, type: d.document_type, gstinId: d.gstin_id, customerId: d.customer_id, documentDate: d.document_date, dueDate: d.due_date ?? "", shippingAddressId: d.shipping_address_id ?? "",
+    id: d.id, version: d.version, type: d.document_type, gstinId: d.gstin_id, customerId: d.customer_id, documentDate: d.document_date, dueDate: d.due_date ?? "", shippingAddressId: d.shipping_address_id ?? "", projectId: d.project_id ?? "",
     placeOfSupply: d.place_reason ? d.place_of_supply : "", placeReason: d.place_reason, underLut: d.under_lut, lutReference: d.lut_reference, reverseCharge: d.reverse_charge,
     customerReference: d.customer_reference, customerReferenceDate: d.customer_reference_date ?? "", notes: d.notes, terms: d.terms, invoiceDiscount: plain(d.invoice_discount), freight: plain(d.freight), roundToRupee: d.round_to_rupee,
     noteReason: d.reason ?? "return", returnToStock: d.return_to_stock ?? false, purpose: d.purpose ?? "supply", vehicleNumber: d.vehicle_number ?? "",

@@ -23,6 +23,10 @@ export async function einvoiceOf(sql: Sql, type: DocType, id: string): Promise<B
   return buildEinvoice({ ...found, snapshot: found.doc.snapshot });
 }
 /** Issued documents that need an IRN and have none. */
+/** Goods on the move above the limit, recent enough to still get an e-way bill. */
+export const ewayNeeded = (sql: Sql) => sql`from eway_movements where required and eway_id is null and document_date >= app.today() - (select value::int from compliance_limits where code = 'eway_document_age' and app.today() between effective_from and coalesce(effective_to, 'infinity'))`;
+/** In force, but ending within a day or just ended. */
+export const ewayExpiring = (sql: Sql) => sql`status = 'active' and valid_until between now() - interval '1 day' and now() + interval '1 day'`;
 export const pendingIrn = (sql: Sql) => sql<{ id: string; document_type: DocType; number: string; document_date: string; customer: string; total: string; age: number }[]>`
   select x.id, x.document_type, x.number, x.document_date, x.snapshot->'buyer'->>'name' as customer, x.total, app.today() - x.document_date as age
     from (select id, document_type, number, document_date, snapshot, total from invoices where status = 'issued'

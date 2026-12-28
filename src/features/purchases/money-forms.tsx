@@ -92,8 +92,8 @@ export function VendorPaymentForm({ data }: { data: { vendors: { id: string; nam
   );
 }
 
-export function ExpenseForm({ data }: { data: { today: string; requestId: string; file?: StoredFile } }) {
-  const f = useMoneyForm({ date: data.today, category: "", paidTo: "", description: "", amount: "", mode: "bank", reference: "" }, expenseSchema, recordExpense, "/expenses");
+export function ExpenseForm({ data }: { data: { today: string; requestId: string; file?: StoredFile; projects: { id: string; name: string }[]; project: string } }) {
+  const f = useMoneyForm({ date: data.today, category: "", paidTo: "", description: "", amount: "", mode: "bank", reference: "", projectId: data.project }, expenseSchema, recordExpense, "/expenses");
   const [file, setFile] = useState(data.file);
   return (
     <form onSubmit={(e) => { e.preventDefault(); void f.submit({ ...f.v, requestId: data.requestId, fileId: file?.id ?? "" }); }} noValidate className="space-y-6">
@@ -107,6 +107,7 @@ export function ExpenseForm({ data }: { data: { today: string; requestId: string
             <Field label="Amount (Rs)" inputMode="decimal" {...f.bind("amount")} hint="The full amount, with any tax." />
             <Field label="How" name="mode" value={f.v.mode} onChange={(e) => f.set({ mode: e.target.value })}><Options of={PAYMENT_MODES} /></Field>
             <Field label="Reference" {...f.bind("reference")} />
+            {data.projects.length > 0 && <Field label="Project" name="projectId" value={f.v.projectId} error={f.errors.projectId} onChange={(e) => f.set({ projectId: e.target.value })}><option value="">None</option>{data.projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Field>}
             <div className="md:col-span-2"><Field label="Details" {...f.bind("description")} /></div>
           </div>
         </Card>

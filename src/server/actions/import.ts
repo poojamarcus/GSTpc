@@ -7,7 +7,7 @@ import { readSheet, SheetError } from "../excel";
 import { realType } from "../files";
 import { COLUMNS, prepare, type RowError } from "../masters/import";
 
-const kind = z.enum(["customers", "vendors", "items"], "Choose what to import.");
+const kind = z.enum(["customers", "vendors", "items", "stock"], "Choose what to import.");
 export type Preview = { id: string; kind: string; total: number; ready: number; errors: RowError[] };
 
 const upload = protectedAction(EDITORS.import, z.object({ kind, file: z.instanceof(File) }), async (s, { kind, file }): Promise<ActionResult<Preview>> => {
@@ -38,7 +38,7 @@ const confirm = protectedAction(EDITORS.import, z.object({ id: z.uuid(), expecte
   for (const r of ready) await r.save(sql);
   await sql`update import_batches set status = 'imported', imported_count = ${ready.length} where id = ${id}`;
   refresh();
-  return { ok: true, message: `${ready.length} ${b.kind} imported.` };
+  return { ok: true, message: b.kind === "stock" ? `Opening stock of ${ready.length} ${ready.length === 1 ? "item" : "items"} imported.` : `${ready.length} ${b.kind} imported.` };
 }));
 
 export async function uploadImport(p: ActionResult<Preview> | null, f: FormData) { return upload(p, f); }

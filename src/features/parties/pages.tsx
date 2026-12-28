@@ -1,8 +1,10 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { Message } from "@/components/ui/message";
 import { PageHead, RowList, Search } from "@/components/ui/page";
 import { canEdit } from "@/lib/roles";
+import { reportFor } from "@/lib/reports/types";
 import { emptyParty, REGISTRATIONS, type PartyKind } from "@/lib/schemas/party";
 import { formatINR } from "@/lib/tax/money";
 import { STATES } from "@/lib/tax/states";
@@ -52,5 +54,6 @@ export async function PartyEdit({ kind, params }: { kind: PartyKind; params: Pro
   const { id } = await params;
   const values = z.uuid().safeParse(id).success ? await s.db((sql) => loadParty(sql, kind, id)) : null;
   if (!values) notFound();
-  return <><PageHead title={values.name} /><PartyForm key={values.version} kind={kind} values={values} readOnly={!canEdit(s.role, kind)} /></>;
+  const report = kind === "customers" ? "customer-statement" : "vendor-statement";
+  return <><PageHead title={values.name} />{reportFor(report, s.role) && <p className="-mt-4 mb-4"><Link href={`/reports/${report}?party=${id}`} className="text-brand underline">Statement of account</Link></p>}<PartyForm key={values.version} kind={kind} values={values} readOnly={!canEdit(s.role, kind)} /></>;
 }

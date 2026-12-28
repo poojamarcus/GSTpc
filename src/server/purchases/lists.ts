@@ -11,8 +11,8 @@ const LIMIT = 200;
 
 /** Orders and receipts a bill can be compared with, with the lines still to be billed. */
 export async function loadSources(sql: Sql, keep: { orderId?: string; receiptId?: string } = {}): Promise<{ orders: Source[]; receipts: Source[] }> {
-  const orders = await sql`select id, number, document_date, vendor_id, gstin_id from purchase_orders where status in ('sent', 'closed') order by (id = ${keep.orderId || null}) desc nulls last, document_date desc limit ${LIMIT}`;
-  const receipts = await sql`select id, number, received_on, vendor_id, gstin_id, purchase_order_id from goods_receipts where status = 'received' order by (id = ${keep.receiptId || null}) desc nulls last, received_on desc limit ${LIMIT}`;
+  const orders = await sql`select id, number, document_date, vendor_id, gstin_id, project_id from purchase_orders where status in ('sent', 'closed') order by (id = ${keep.orderId || null}) desc nulls last, document_date desc limit ${LIMIT}`;
+  const receipts = await sql`select id, number, received_on, vendor_id, gstin_id, purchase_order_id, (select project_id from purchase_orders o where o.id = purchase_order_id) as project_id from goods_receipts where status = 'received' order by (id = ${keep.receiptId || null}) desc nulls last, received_on desc limit ${LIMIT}`;
   const orderIds = [...new Set([...orders.map((o) => o.id as string), ...receipts.map((r) => r.purchase_order_id as string).filter(Boolean)])];
   const lines = Map.groupBy(await sql<(PurchaseLineRow & { document_id: string })[]>`select * from purchase_order_lines where document_id = any(${orderIds}::uuid[]) order by position`, (l) => l.document_id);
   const received = Map.groupBy(await sql`select order_id, key, received from order_lines_progress where order_id = any(${orderIds}::uuid[])`, (r) => r.order_id as string);
@@ -34,8 +34,8 @@ export async function loadSources(sql: Sql, keep: { orderId?: string; receiptId?
     });
   };
   return {
-    orders: orders.map((o) => ({ id: o.id, number: o.number, date: o.document_date, vendorId: o.vendor_id, gstinId: o.gstin_id, orderId: o.id, lines: remaining(o.id) })),
-    receipts: receipts.map((r) => ({ id: r.id, number: r.number, date: r.received_on, vendorId: r.vendor_id, gstinId: r.gstin_id, orderId: r.purchase_order_id ?? "",
+    orders: orders.map((o) => ({ id: o.id, number: o.number, date: o.document_date, vendorId: o.vendor_id, gstinId: o.gstin_id, orderId: o.id, projectId: o.project_id ?? "", lines: remaining(o.id) })),
+    receipts: receipts.map((r) => ({ id: r.id, number: r.number, date: r.received_on, vendorId: r.vendor_id, gstinId: r.gstin_id, orderId: r.purchase_order_id ?? "", projectId: r.project_id ?? "",
       lines: got.filter((l) => l.receipt_id === r.id).map((l) => {
         const o = (lines.get(r.purchase_order_id) ?? []).find((x) => keyOf(x) === keyOf(l as unknown as PurchaseLineRow));
         const base = o ? lineValues(o) : { itemId: l.item_id ?? "", name: l.name, description: "", hsn: l.hsn ?? "", unit: l.unit, unitPrice: plain(l.purchase_price ?? "0"), discountPercent: "0", rate: "", credit: "eligible" as const };

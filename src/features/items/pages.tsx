@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { Message } from "@/components/ui/message";
@@ -54,5 +55,5 @@ export async function ItemEdit({ params }: { params: Promise<{ id: string }> }) 
   const { id } = await params;
   const values = z.uuid().safeParse(id).success ? await s.db((sql) => loadItem(sql, id)) : null;
   if (!values) notFound();
-  return <><PageHead title={values.name} /><ItemForm key={values.version} values={values} readOnly={!canEdit(s.role, "items")} {...await s.db(lists)} /></>;
+  return <><PageHead title={values.name} />{values.trackStock && <p className="-mt-4 mb-4"><Link href={`/stock/${id}`} className="text-brand underline">Stock of this item</Link></p>}<ItemForm key={values.version} values={values} readOnly={!canEdit(s.role, "items")} {...await s.db(lists)} /></>;
 }

@@ -1,7 +1,7 @@
 import "server-only";
 import { crc32, deflateRawSync } from "node:zlib";
 
-type Part = { name: string; body: () => Promise<Buffer | string> };
+export type Part = { name: string; body: () => Promise<Buffer | string> };
 const LIMIT = 0xffff_fffe;
 
 /** A plain ZIP, written piece by piece so a month of PDFs is never held in memory at once. */

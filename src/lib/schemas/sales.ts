@@ -18,7 +18,7 @@ export const draftSchema = z.object({
   customerId: z.uuid("Choose a customer."),
   documentDate: isoDate,
   dueDate: optional(isoDate),
-  shippingAddressId: optional(z.uuid()),
+  shippingAddressId: optional(z.uuid()), projectId: optional(z.uuid()),
   /** Empty means: use the state the rules suggest. */
   placeOfSupply: z.string().regex(/^(\d{2})?$/),
   placeReason: text(300),
@@ -36,7 +36,7 @@ export type DraftValues = Omit<{ [K in keyof DraftInput]: DraftInput[K] extends 
 
 export const emptyLine = (): LineValues => ({ itemId: "", description: "", quantity: "1", unitPrice: "0", discountPercent: "0", serials: "" });
 export const emptyDraft = (type: DraftInput["type"], today: string, gstinId: string, terms: string): DraftValues => ({
-  id: "", version: "", type, gstinId, customerId: "", documentDate: today, dueDate: "", shippingAddressId: "", placeOfSupply: "", placeReason: "", underLut: false, lutReference: "",
+  id: "", version: "", type, gstinId, customerId: "", documentDate: today, dueDate: "", shippingAddressId: "", projectId: "", placeOfSupply: "", placeReason: "", underLut: false, lutReference: "",
   reverseCharge: false, customerReference: "", customerReferenceDate: "", notes: "", terms, invoiceDiscount: "0", freight: "0", roundToRupee: true, noteReason: "return", returnToStock: false,
   purpose: "supply", vehicleNumber: "", lines: [emptyLine()],
 });

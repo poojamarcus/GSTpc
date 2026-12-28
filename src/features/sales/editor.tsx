@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Check, Field, inputClass, Options } from "@/components/ui/field";
 import { Message } from "@/components/ui/message";
 import { Card } from "@/components/ui/page";
+import type { ProjectPick } from "@/server/projects/load";
 import { useAutosave, useDraft } from "@/components/use-draft";
 import { computeDraft, supplyOf } from "@/lib/sales/compute";
 import { CHALLAN_PURPOSES, DOCS, NOTE_REASONS, type SaleCategory, type SaleCustomer, type SaleGstin, type SaleItem } from "@/lib/sales/types";
@@ -12,7 +13,7 @@ import { formatINR } from "@/lib/tax/money";
 import { OUTSIDE_INDIA, STATES } from "@/lib/tax/states";
 import { discardDraft, issueDocument, saveDraft } from "@/server/actions/sales";
 
-export type EditorData = { customers: SaleCustomer[]; items: SaleItem[]; categories: SaleCategory[]; gstins: SaleGstin[]; /** For notes: decided by the invoice. */ invoice?: { number: string; date: string; place: string } };
+export type EditorData = { customers: SaleCustomer[]; items: SaleItem[]; categories: SaleCategory[]; gstins: SaleGstin[]; projects: ProjectPick[]; /** For notes: decided by the invoice. */ invoice?: { number: string; date: string; place: string } };
 const placeName = (c: string) => (c === OUTSIDE_INDIA ? "Outside India" : `${STATES[c] ?? "?"} (${c})`);
 const addDays = (date: string, days: number) => { const t = Date.parse(`${date}T00:00:00Z`); return Number.isNaN(t) ? "" : new Date(t + days * 86_400_000).toISOString().slice(0, 10); };
 
@@ -73,7 +74,7 @@ export function DraftEditor({ initial, data, warning }: { initial: DraftValues; 
 
   const chooseCustomer = (id: string) => {
     const c = data.customers.find((x) => x.id === id);
-    set({ customerId: id, shippingAddressId: "", placeOfSupply: "", placeReason: "", underLut: false, ...(isInvoice && c ? { dueDate: addDays(v.documentDate, c.creditDays) } : {}) });
+    set({ customerId: id, projectId: "", shippingAddressId: "", placeOfSupply: "", placeReason: "", underLut: false, ...(isInvoice && c ? { dueDate: addDays(v.documentDate, c.creditDays) } : {}) });
   };
   const chooseItem = (i: number, id: string) => {
     const item = maps.items.get(id);
@@ -102,6 +103,8 @@ export function DraftEditor({ initial, data, warning }: { initial: DraftValues; 
             {customer && !isNote && customer.addresses.length > 1 && <Field label="Deliver to" name="shippingAddressId" value={v.shippingAddressId} error={err("shippingAddressId")} onChange={(e) => set({ shippingAddressId: e.target.value })}>
               <option value="">Same as billing address</option>
               {customer.addresses.filter((a) => a.kind === "shipping").map((a) => <option key={a.id} value={a.id}>{a.text}</option>)}</Field>}
+            {!isNote && data.projects.some((p) => p.customerId === v.customerId) && <Field label="Project" name="projectId" value={v.projectId} error={err("projectId")} hint="For your profit figures. Not printed."
+              onChange={(e) => { const p = data.projects.find((x) => x.id === e.target.value); set({ projectId: e.target.value, ...(p?.siteId ? { shippingAddressId: p.siteId } : {}) }); }}><option value="">None</option>{data.projects.filter((p) => p.customerId === v.customerId).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Field>}
             {isNote && <>
               <Field label="Reason" name="noteReason" value={v.noteReason} onChange={(e) => set({ noteReason: e.target.value })}><Options of={NOTE_REASONS} /></Field>
               <p className="self-end text-sm text-muted md:col-span-3">For invoice {data.invoice?.number}. The customer, place of supply and tax rates come from that invoice.{v.type === "credit_note" && " Keep only the lines and quantities being credited."}</p>

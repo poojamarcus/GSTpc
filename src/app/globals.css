@@ -15,6 +15,9 @@
   --color-sun: #f2b22c;
   --color-danger: #a8281c;
   --color-ok: #17683b;
+  /* Chart bars, checked for colour blindness and contrast on white. */
+  --color-invoiced: #0b8568;
+  --color-collected: #c98500;
 }
 
 @layer base {

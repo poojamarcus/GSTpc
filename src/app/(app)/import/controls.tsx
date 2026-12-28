@@ -13,13 +13,13 @@ export function ImportForm() {
   return (
     <div className="space-y-6">
       <Card title="1. Download a template">
-        <div className="flex flex-wrap gap-2">{["customers", "vendors", "items"].map((k) => <a key={k} href={`/files/templates/${k}`} className={link}>Template for {k}</a>)}</div>
-        <p className="mt-3 text-sm text-muted">Each template has a second sheet that explains how to fill it. Opening balances go in with customers and vendors.</p>
+        <div className="flex flex-wrap gap-2">{[["customers", "customers"], ["vendors", "vendors"], ["items", "items"], ["stock", "opening stock"]].map(([k, l]) => <a key={k} href={`/files/templates/${k}`} className={link}>Template for {l}</a>)}</div>
+        <p className="mt-3 text-sm text-muted">Each template has a second sheet that explains how to fill it. Opening balances go in with customers and vendors. Import items before their opening stock.</p>
       </Card>
       <Card title="2. Upload the filled file">
         <ActionForm<Preview> action={uploadImport} submit="Check the file" busy="Checking..." className="max-w-md space-y-4" keep result={(p) => <Result key={p.id} p={p} />}>
           {(e) => <>
-            <Field label="What is in the file?" name="kind" defaultValue="" error={e.kind}><option value="">Choose</option><option value="customers">Customers</option><option value="vendors">Vendors</option><option value="items">Items and services</option></Field>
+            <Field label="What is in the file?" name="kind" defaultValue="" error={e.kind}><option value="">Choose</option><option value="customers">Customers</option><option value="vendors">Vendors</option><option value="items">Items and services</option><option value="stock">Opening stock</option></Field>
             <Field label="Excel file" name="file" type="file" accept=".xlsx" error={e.file} />
           </>}
         </ActionForm>
@@ -41,7 +41,7 @@ function Result({ p }: { p: Preview }) {
         <a href={`/files/import-errors/${p.id}`} className={link}>Download the rows to correct</a>
       </>}
       {state && !state.ok && <Message tone="error">{state.error}</Message>}
-      {p.ready > 0 && <Button onClick={send} disabled={pending}>{pending ? "Importing..." : `Import ${p.ready} ${p.kind}`}</Button>}
+      {p.ready > 0 && <Button onClick={send} disabled={pending}>{pending ? "Importing..." : p.kind === "stock" ? `Import stock of ${p.ready} ${p.ready === 1 ? "item" : "items"}` : `Import ${p.ready} ${p.kind}`}</Button>}
     </div>
   );
 }
