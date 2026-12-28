@@ -9,6 +9,8 @@ const schema = z.object({
   DATABASE_URL: z.string().startsWith("postgres"),
   DATABASE_CA_CERT: z.string().optional(),
   PWNED_PASSWORDS_URL: z.url().default("https://api.pwnedpasswords.com"),
+  /** Lets the daily job call /api/jobs/daily. Without it that address answers "not found". */
+  CRON_SECRET: z.string().min(32).optional(),
   /** How e-way bills and e-invoices reach the government: "manual" (files and typing) or "gsp" (a provider account). */
   GOV_ADAPTER: z.enum(["manual", "gsp", "mock"]).default("manual"),
   GSP_BASE_URL: z.url({ protocol: /^https$/ }).optional(),

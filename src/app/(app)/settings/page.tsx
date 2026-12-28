@@ -2,8 +2,10 @@ import { Card, PageHead } from "@/components/ui/page";
 import { canEdit } from "@/lib/roles";
 import { BUSINESS_TYPES, TURNOVER } from "@/lib/schemas/company";
 import { LimitForm } from "@/features/purchases/controls";
+import { monthLabel } from "@/lib/gst/types";
 import { LIMITS } from "@/lib/purchases/types";
 import { OnHoldForm, StateLimitForm } from "@/features/gov/controls";
+import { CreditRuleForm } from "@/features/gst/controls";
 import { onHoldChanges } from "@/server/gov/documents";
 import { formatINR } from "@/lib/tax/money";
 import { todayInIndia } from "@/lib/tax/dates";
@@ -16,14 +18,14 @@ export const metadata = { title: "Company settings" };
 export default async function Settings() {
   const s = await requireScreen("/settings");
   const editor = canEdit(s.role, "settings");
-  const [[c], gstins, banks, series, limits, stateLimits, onHold] = await s.db(async (sql) => {
+  const [[c], gstins, banks, series, limits, stateLimits, onHold, only2b] = await s.db(async (sql) => {
     if (editor) await sql`select app.prepare_series()`;
     return [
       await sql`select * from company`, await sql`select * from gstin_registrations where is_active order by created_at`, await sql`select * from app.masked_bank_accounts()`,
       await sql`select n.id, n.prefix, n.digits, n.next_number, n.used, n.financial_year, t.name, g.gstin from number_series n join document_types t on t.code = n.document_type
         join gstin_registrations g on g.id = n.gstin_id where n.financial_year = app.financial_year(app.today()) order by g.created_at, t.sort_order`,
       await sql`select * from compliance_limits where effective_to is null order by code desc`,
-      await sql`select * from state_eway_limits where effective_to is null order by state_code = 'ALL' desc, state_code`, await onHoldChanges(sql),
+      await sql`select * from state_eway_limits where effective_to is null order by state_code = 'ALL' desc, state_code`, await onHoldChanges(sql), (await sql`select value from settings where key = 'credit_only_in_2b'`)[0]?.value === true,
     ] as const;
   });
   const facts: [string, string | null][] = [
@@ -45,9 +47,9 @@ export default async function Settings() {
             {gstins.map((g) => (
               <div key={g.id}>
                 <p className="font-medium">{g.gstin}, {STATES[g.state_code]}</p>
-                <p className="text-sm text-muted">{[g.address_line1, g.address_line2, g.city, g.pincode].filter(Boolean).join(", ")}. Files {g.return_frequency}.</p>
+                <p className="text-sm text-muted">{[g.address_line1, g.address_line2, g.city, g.pincode].filter(Boolean).join(", ")}. Files {g.return_frequency}, tracked here from {monthLabel(g.track_from)}.</p>
                 {editor && <details className="mt-2"><summary className="cursor-pointer text-sm font-medium text-brand">Change address or filing for {g.gstin}</summary>
-                  <GstinForm g={{ id: g.id, gstin: g.gstin, line1: g.address_line1, line2: g.address_line2 ?? "", city: g.city, pincode: g.pincode, returnFrequency: g.return_frequency }} /></details>}
+                  <GstinForm g={{ id: g.id, gstin: g.gstin, line1: g.address_line1, line2: g.address_line2 ?? "", city: g.city, pincode: g.pincode, returnFrequency: g.return_frequency, trackFrom: g.track_from.slice(0, 7) }} /></details>}
               </div>
             ))}
           </div>
@@ -72,9 +74,9 @@ export default async function Settings() {
             </ul>
           </>}
         </Card>
-        {(["vendors", "gov"] as const).map((card) => <Card key={card} title={card === "vendors" ? "Legal limits for paying vendors" : "Legal limits for e-way bills and e-invoices"}>
+        {(["vendors", "gov", "returns"] as const).map((card) => <Card key={card} title={{ vendors: "Legal limits for paying vendors", gov: "Legal limits for e-way bills and e-invoices", returns: "Due dates and limits for GST returns" }[card]}>
           <ul className="divide-y divide-line">{Object.keys(LIMITS).flatMap((code) => limits.filter((l) => l.code === code)).filter((l) => LIMITS[l.code as keyof typeof LIMITS].card === card).map((l) => { const about = LIMITS[l.code as keyof typeof LIMITS]; return <li key={l.id} className="py-3">
-            <div className="flex justify-between gap-4"><span>{about.label}</span><span className="font-semibold whitespace-nowrap">{l.value} {about.unit}</span></div>
+            <div className="flex justify-between gap-4"><span>{about.label}</span><span className="font-semibold whitespace-nowrap">{about.unit === "rupees" ? `Rs ${formatINR(String(l.value)).slice(0, -3)}` : about.unit === "day" || about.unit === "month" ? `${about.unit} ${l.value}` : `${l.value} ${about.unit}`}</span></div>
             {editor && <LimitForm code={l.code} days={l.value} from={todayInIndia()} source={l.source} />}</li>; })}</ul></Card>)}
         <Card title="When an e-way bill is needed">
           <p className="mb-3 max-w-prose text-sm text-muted">For goods worth more than this, tax included. States may set another limit for goods that stay inside the state. Until you add yours, the app uses the national limit, which only means more reminders.</p>
@@ -83,6 +85,7 @@ export default async function Settings() {
             <p className="text-sm text-muted">{l.source}</p></li>)}</ul>
           {editor && <StateLimitForm from={todayInIndia()} />}
         </Card>
+        {editor && <Card title="Input credit and GSTR-2B"><CreditRuleForm on={only2b} /></Card>}
         {editor && <Card title="E-way bill changes on hold"><OnHoldForm on={onHold} /></Card>}
       </div>
     </>

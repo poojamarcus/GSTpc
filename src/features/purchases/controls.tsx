@@ -68,7 +68,7 @@ export function LimitForm({ code, days, from, source }: { code: keyof typeof LIM
     <details><summary className="cursor-pointer py-1 text-sm font-medium text-brand">The law changed</summary>
       <ActionForm action={setLimit} submit="Save new limit" busy="Saving..." className="mt-3 max-w-md space-y-3">
         {(e) => <><input type="hidden" name="code" value={code} />
-          <Field label={LIMITS[code].unit === "km" ? "Kilometres" : LIMITS[code].unit === "hours" ? "Hours" : "Days"} name="days" idPrefix={code} inputMode="numeric" defaultValue={days} error={e.days} />
+          <Field label={{ km: "Kilometres", hours: "Hours", days: "Days", day: "Day of the month", month: "Month number", rupees: "Rupees", years: "Years", months: "Months" }[LIMITS[code].unit]} name="days" idPrefix={code} inputMode="numeric" defaultValue={days} error={e.days} />
           <Field label="Applies from" name="from" idPrefix={code} type="date" defaultValue={from} error={e.from} />
           <Field label="Where this comes from" name="source" idPrefix={code} error={e.source} defaultValue="" hint={`Now: ${source}`} /></>}
       </ActionForm></details>

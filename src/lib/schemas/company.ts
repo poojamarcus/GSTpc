@@ -25,6 +25,7 @@ export const gstinSchema = z.object({
   }),
   line1: required("Enter the address."), line2: text(200), city: required("Enter the city or town.", 100), pincode,
   returnFrequency: z.enum(["monthly", "quarterly"], "Choose how often you file."),
+  trackFrom: z.string().regex(/^20\d\d-(0[1-9]|1[0-2])$/, "Choose a month.").refine((m) => m >= "2021-01", "Choose January 2021 or later."),
 });
 export const bankSchema = z.object({
   accountName: required("Enter the name on the account."), bankName: required("Enter the bank."), branch: optional(text(120)),

@@ -24,7 +24,7 @@ const company = protectedAction(EDITORS.settings, companySchema, async (s, c) =>
 const gstin = protectedAction(EDITORS.settings, gstinSchema, async (s, g) => s.db(async (sql): Promise<ActionResult> => {
   const [c] = await sql`select pan from company`;
   if (c.pan && c.pan !== panOfGstin(g.gstin)) return failField("gstin", `The company PAN is ${c.pan}, but this GSTIN contains ${panOfGstin(g.gstin)}.`);
-  const row = { address_line1: g.line1, address_line2: g.line2, city: g.city, pincode: g.pincode, return_frequency: g.returnFrequency };
+  const row = { address_line1: g.line1, address_line2: g.line2, city: g.city, pincode: g.pincode, return_frequency: g.returnFrequency, track_from: `${g.trackFrom}-01` };
   if (g.id) {
     const r = await sql`update gstin_registrations set ${sql(row)} where id = ${g.id as string} and gstin = ${g.gstin}`;
     if (!r.count) return failField("gstin", "A saved GSTIN cannot be changed. Add the new one separately.");

@@ -23,6 +23,22 @@ export async function writeSheet(name: string, headers: string[], rows: Cell[][]
   return Buffer.from(await book.xlsx.writeBuffer());
 }
 
+/** An amount, written as a real number so the reader can add it up. */
+export type Amt = { amount: string };
+export const amt = (amount: string): Amt => ({ amount });
+export type Sheet = { name: string; headers: string[]; rows: (Cell | Amt)[][] };
+export async function writeBook(sheets: Sheet[]): Promise<Buffer> {
+  const book = new ExcelJS.Workbook();
+  for (const x of sheets) {
+    const sheet = book.addWorksheet(x.name.slice(0, 31), { views: [{ state: "frozen", ySplit: 1 }] });
+    sheet.addRow(x.headers).font = { bold: true };
+    // Excel keeps 15 digits, which holds any amount the database accepts.
+    for (const r of x.rows) sheet.addRow(r.map((c) => (typeof c === "string" ? safeCell(c) : new D(c.amount).toNumber()))).eachCell((c) => { c.numFmt = typeof c.value === "number" ? "#,##,##0.00" : "@"; });
+    sheet.columns.forEach((c, i) => { c.width = Math.min(45, Math.max(12, x.headers[i].length + 2, ...x.rows.slice(0, 200).map((r) => { const v = r[i]; return v === undefined ? 0 : (typeof v === "string" ? v : v.amount).length + 2; }))); });
+  }
+  return Buffer.from(await book.xlsx.writeBuffer());
+}
+
 function text(value: ExcelJS.CellValue): Cell {
   if (value === null || value === undefined) return "";
   if (value instanceof Date) return value.toISOString().slice(0, 10);
@@ -75,6 +91,17 @@ export async function readForeignSheet(bytes: ArrayBuffer, isHeading: (cells: Ce
     if (heads) return rows;
   }
   throw new SheetError("No e-way bill or IRN column was found in this file. Choose the file the portal gave you after the upload.");
+}
+
+/** Every sheet as plain rows, for files whose headings take several rows. */
+export async function readGrids(bytes: ArrayBuffer, most: number): Promise<{ name: string; rows: Cell[][] }[]> {
+  const book = await open(bytes);
+  if (book.worksheets.reduce((a, s) => a + s.actualRowCount, 0) > most) throw new SheetError("This file has too many rows. Use the JSON file from the portal instead.");
+  return book.worksheets.map((sheet) => {
+    const rows: Cell[][] = [];
+    sheet.eachRow((row) => { const cells: Cell[] = []; row.eachCell({ includeEmpty: true }, (c, i) => { cells[i - 1] = text(c.value); }); rows.push(Array.from(cells, (c) => c ?? "")); });
+    return { name: sheet.name, rows };
+  });
 }
 
 /** Reads the first sheet as records keyed by header. */

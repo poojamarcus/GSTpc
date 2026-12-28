@@ -2,7 +2,7 @@
 
 Billing, purchases and GST compliance for Power Crest Energy Systems. See `PLAN.md` for scope and phases.
 
-**Status: Phase 5 (e-way bills and e-invoices).** Sign-in and roles, records and tax rates, sales documents and payments, plus purchase orders, goods receipts, vendor bills checked against both, vendor payments, what we owe, and expenses. E-way bills and e-invoices are made by file upload on the government portals and recorded here. The provider (GSP) route is written but has never been run against a real account. Do not issue real invoices before Phase 8. GST rules and their sources are in `docs/GST_RULES.md`.
+**Status: Phase 6 (GST centre).** Sign-in and roles, records and tax rates, sales documents and payments, plus purchase orders, goods receipts, vendor bills checked against both, vendor payments, what we owe, and expenses. E-way bills and e-invoices are made by file upload on the government portals and recorded here. The provider (GSP) route is written but has never been run against a real account. GSTR-1, a GSTR-3B sheet, GSTR-2B matching, an IMS record, filing dates with reminders, and the monthly CA pack with Tally files are prepared here; filing itself happens on the GST portal. Do not issue real invoices before Phase 8. GST rules and their sources are in `docs/GST_RULES.md`.
 
 ## Run it on your own computer
 You need [Node.js 22 or later](https://nodejs.org) and [Docker Desktop](https://www.docker.com/products/docker-desktop/), with Docker running.
@@ -30,6 +30,8 @@ npm run db:reset && npm run build && npm run check:bundle && npm run test:e2e
 3. In Supabase Auth: turn off new sign-ups, turn on TOTP verification, set the minimum password length to 12. On a paid plan also turn on leaked-password protection.
 4. Add every setting from `.env.example` to Vercel. `DATABASE_URL` must use `app_server`, never `postgres`.
 5. Set the Vercel function region to `bom1` (already in `vercel.json`).
+
+**Daily reminders:** set `CRON_SECRET` (32 characters or more) and have a scheduler send `POST /api/jobs/daily` once a day with the header `Authorization: Bearer <CRON_SECRET>`. Until then, reminders are made when someone opens the Home page.
 
 ## Locked out?
 - Staff: the founder creates a new password link on the Users screen.

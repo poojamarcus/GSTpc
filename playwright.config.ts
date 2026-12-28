@@ -13,7 +13,7 @@ export default defineConfig({
     {
       command: `npx next start -H 127.0.0.1 -p ${PORT}`,
       url: `http://127.0.0.1:${PORT}/sign-in`,
-      env: { APP_URL: `http://127.0.0.1:${PORT}`, PWNED_PASSWORDS_URL: "http://127.0.0.1:3199" },
+      env: { APP_URL: `http://127.0.0.1:${PORT}`, PWNED_PASSWORDS_URL: "http://127.0.0.1:3199", CRON_SECRET: "end-to-end-test-secret-000000000001" },
     },
   ],
 });

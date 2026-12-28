@@ -1,14 +1,14 @@
 "use server";
-import { createHash, randomUUID } from "node:crypto";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { MAX_FILE, type StoredFile } from "@/lib/purchases/types";
+import type { StoredFile } from "@/lib/purchases/types";
 import { cancelSchema } from "@/lib/schemas/sales";
+import { moveCreditSchema } from "@/lib/schemas/gst";
 import { approveSchema, expenseSchema, limitSchema, purchaseSchema, receiptSchema, useBillPaymentSchema, vendorPaymentSchema } from "@/lib/schemas/purchases";
 import { D } from "@/lib/tax/money";
 import { fail, failField, protectedAction, protectedCall, type ActionResult } from "../action";
-import { realType } from "../files";
+import { readUpload, storeUpload } from "../uploads";
 import { savePurchase as save } from "../purchases/documents";
 import { adminClient } from "../supabase";
 
@@ -108,26 +108,16 @@ const limit = protectedAction(["founder"], limitSchema, async (s, l) => {
 });
 export async function setLimit(p: Prev, f: FormData) { return limit(p, f); }
 
-const EXT = { "application/pdf": "pdf", "image/png": "png", "image/jpeg": "jpg" } as const;
 const upload = protectedAction(GOODS, z.object({ file: z.instanceof(File) }), async (s, { file }): Promise<ActionResult<StoredFile>> => {
-  if (!file.size) return fail("Choose a file first.");
-  if (file.size > MAX_FILE) return fail("The file must be smaller than 4 MB. Scan it in black and white, or take a photo instead.");
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const type = realType(bytes);
-  if (type !== "application/pdf" && type !== "image/png" && type !== "image/jpeg") return fail("Choose a PDF, JPG or PNG file.");
-  const sha256 = createHash("sha256").update(bytes).digest("hex");
+  const f = await readUpload(file);
+  if ("error" in f) return fail(f.error);
   const [same] = await s.db((sql) => sql`select a.file_name from attachments a left join purchase_bills b on b.id = a.bill_id left join expenses e on e.id = a.expense_id
-    where a.sha256 = ${sha256} and coalesce(b.status, e.status, '') <> 'cancelled' limit 1`);
+    where a.sha256 = ${f.sha256} and coalesce(b.status, e.status, '') <> 'cancelled' limit 1`);
   if (same) return fail(`This same file is already here as "${same.file_name}".`);
-  const path = `${randomUUID()}.${EXT[type]}`;
-  const store = adminClient().storage.from("purchases");
-  const { error } = await store.upload(path, bytes, { contentType: type });
-  if (error) return fail("The file could not be stored. Please try again.");
-  const name = file.name.replace(/[^\p{L}\p{N}._ ()-]/gu, "_").slice(-120).trim() || `file.${EXT[type]}`;
-  try {
-    const [a] = await s.db((sql) => sql`insert into attachments ${sql({ file_name: name, content_type: type, size: bytes.length, path, sha256 })} returning id`);
-    return { ok: true, data: { id: a.id, name, type } };
-  } catch (e) { await store.remove([path]); throw e; }
+  return storeUpload(f, async () => {
+    const [a] = await s.db((sql) => sql`insert into attachments ${sql({ file_name: f.name, content_type: f.type, size: f.bytes.length, path: f.path, sha256: f.sha256 })} returning id`);
+    return { ok: true, data: { id: a.id, name: f.name, type: f.type } };
+  });
 });
 export async function uploadFile(f: FormData) { return upload(null, f); }
 
@@ -138,3 +128,9 @@ const removeFile = protectedAction(GOODS, z.object({ id: z.uuid() }), async (s, 
   return done("File deleted.");
 });
 export async function deleteFile(p: Prev, f: FormData) { return removeFile(p, f); }
+
+const move = protectedAction(OFFICE, moveCreditSchema, async (s, c) => {
+  await s.db((sql) => sql`select app.move_credit(${c.id}, ${`${c.month}-01`})`);
+  return done("Saved. The credit is counted in that month's return.");
+});
+export async function moveCredit(p: Prev, f: FormData) { return move(p, f); }

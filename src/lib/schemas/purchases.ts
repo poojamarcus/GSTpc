@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { EXPENSE_CATEGORIES, LIMITS, type Credit } from "../purchases/types";
-import { amount, isoDate, optional, required, text, whole } from "./common";
+import { amount, isoDate, optional, required, text } from "./common";
 
 const positive = (s: string) => /[1-9]/.test(s);
 const percent = amount(2, 3).refine((p) => /^(\d{1,2}(\.\d*)?|100(\.0*)?)$/.test(p), "The most allowed is 100.");
@@ -73,4 +73,4 @@ export const expenseSchema = z.object({
 });
 export const useBillPaymentSchema = z.object({ paymentId: z.uuid(), billId: z.uuid("Choose a bill."), amount: amount(2, 12) });
 export const approveSchema = z.object({ id: z.uuid(), version: z.string().max(60), note: text(500) });
-export const limitSchema = z.object({ code: z.enum(Object.keys(LIMITS) as [keyof typeof LIMITS]), days: whole(1000).pipe(z.number().min(1, "Enter a number above zero.")), from: isoDate, source: required("Say where this comes from.") });
+export const limitSchema = z.object({ code: z.enum(Object.keys(LIMITS) as [keyof typeof LIMITS]), days: z.string().trim().regex(/^[\d,]{1,12}$/, "Enter a whole number.").transform((v) => Number(v.replaceAll(",", ""))).pipe(z.number().min(1, "Enter a number above zero.").max(100_000_000, "This is too large.")), from: isoDate, source: required("Say where this comes from.") });

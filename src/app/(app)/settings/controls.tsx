@@ -1,4 +1,5 @@
 "use client";
+import { todayInIndia } from "@/lib/tax/dates";
 import { useState } from "react";
 import { ActionForm } from "@/components/action-form";
 import { Field, Options } from "@/components/ui/field";
@@ -27,7 +28,7 @@ export function CompanyForm({ c }: { c: CompanyValues }) {
   );
 }
 
-type GstinValues = Record<"id" | "gstin" | "line1" | "line2" | "city" | "pincode" | "returnFrequency", string>;
+type GstinValues = Record<"id" | "gstin" | "line1" | "line2" | "city" | "pincode" | "returnFrequency" | "trackFrom", string>;
 export function GstinForm({ g }: { g?: GstinValues }) {
   const p = g ? `${g.id}-` : "new-";
   return (
@@ -37,6 +38,7 @@ export function GstinForm({ g }: { g?: GstinValues }) {
         <div className="grid gap-4 md:grid-cols-2">
           <Field idPrefix={p} label="GSTIN" name="gstin" defaultValue={g?.gstin} readOnly={!!g} error={e.gstin} autoComplete="off" />
           <Field idPrefix={p} label="GST returns are filed" name="returnFrequency" defaultValue={g?.returnFrequency ?? ""} error={e.returnFrequency} hint="Ask your CA if unsure."><option value="">Choose</option><option value="monthly">Every month</option><option value="quarterly">Every quarter (QRMP)</option></Field>
+          <Field idPrefix={p} label="First month to track returns for" name="trackFrom" type="month" defaultValue={g?.trackFrom ?? todayInIndia().slice(0, 7)} error={e.trackFrom} hint="The month you start using this app, as YYYY-MM. Start of a quarter if you file every quarter." />
           <Field idPrefix={p} label="Registered address line 1" name="line1" defaultValue={g?.line1} error={e.line1} />
           <Field idPrefix={p} label="Registered address line 2" name="line2" defaultValue={g?.line2} error={e.line2} />
           <Field idPrefix={p} label="City or town" name="city" defaultValue={g?.city} error={e.city} />

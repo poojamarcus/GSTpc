@@ -20,6 +20,8 @@ import { loadSources, openBills } from "@/server/purchases/lists";
 import { plain } from "@/server/sales/documents";
 import { loadCategories, loadGstins } from "@/server/sales/lists";
 import { requireScreen } from "@/server/session";
+import { MoveCredit } from "@/features/gst/controls";
+import { monthLabel } from "@/lib/gst/types";
 import { ApproveForm, CancelBill, CancelExpense, CancelOrder, CancelReceipt, CancelVendorPayment, CloseOrder, DecideCredit, DeleteFile, InboxUpload, UsePayment } from "./controls";
 import { PurchaseEditor, type EditorData } from "./editor";
 import { FileView } from "./files";
@@ -242,7 +244,7 @@ export async function ReceiptPage({ params, searchParams }: { params: Id; search
 // ------------------------------------------------------------------- the inbox
 export async function InboxPage() {
   const s = await requireScreen("/bill-inbox");
-  const files = await s.db((sql) => sql`select id, file_name, content_type, created_at::text as at, (created_at at time zone 'Asia/Kolkata')::date::text as day from attachments where bill_id is null and expense_id is null order by created_at`);
+  const files = await s.db((sql) => sql`select id, file_name, content_type, created_at::text as at, (created_at at time zone 'Asia/Kolkata')::date::text as day from attachments where bill_id is null and expense_id is null and filing_id is null order by created_at`);
   const office = canEdit(s.role, "purchases");
   return (
     <>
@@ -292,7 +294,7 @@ export async function BillNew({ searchParams }: { searchParams: Search }) {
   if (!canEdit(s.role, "purchases")) notFound();
   const p = await searchParams;
   const x = await s.db(async (sql) => {
-    const files: StoredFile[] = wanted(p.file) ? (await sql`select id, file_name, content_type from attachments where id = ${wanted(p.file)} and bill_id is null and expense_id is null`).map((f) => ({ id: f.id, name: f.file_name, type: f.content_type })) : [];
+    const files: StoredFile[] = wanted(p.file) ? (await sql`select id, file_name, content_type from attachments where id = ${wanted(p.file)} and bill_id is null and expense_id is null and filing_id is null`).map((f) => ({ id: f.id, name: f.file_name, type: f.content_type })) : [];
     const [bill] = wanted(p.against) ? await sql`select * from purchase_bills where id = ${wanted(p.against)} and status = 'approved' and document_type = 'bill'` : [];
     if (p.against && !bill) return null;
     const gstins = await loadGstins(sql);
@@ -361,6 +363,7 @@ export async function BillPage({ params, searchParams }: { params: Id; searchPar
   const today = todayInIndia();
   const checking = b.status === "draft" && office;
   const approved = b.status === "approved";
+  const month = approved ? ((lines as unknown as { credit_period: string | null }[]).find((l) => l.credit_period)?.credit_period ?? null) : null;
   const isBill = b.document_type === "bill";
   const differs = match.some((m) => m.issues.length > 0);
   const owing = approved && isBill && new D(b.balance).gt(0);
@@ -381,7 +384,7 @@ export async function BillPage({ params, searchParams }: { params: Id; searchPar
           <Card><div className="mb-4 flex items-baseline justify-between gap-4"><p className={clsx("font-semibold", TONES[st])} data-testid="status">{label}</p><p className="text-xl font-semibold tabular-nums">Rs {formatINR(b.total)}</p></div>
             <Facts of={[["Vendor", b.vendor_snapshot?.name ?? b.vendor], [isBill ? "Bill date" : "Credit note date", dmy(b.bill_date)], ["Accepted on", isBill && dmy(b.received_on)], ["Payment due", b.due_date && dmy(b.due_date)], ["Legal limit to pay (MSME)", b.msme_date && dmy(b.msme_date)],
               ["Order", b.purchase_order_id && <Link key="o" href={`/orders/${b.purchase_order_id}`} className="text-brand underline">{b.order_number}</Link>], ["Goods receipt", b.receipt_id && <Link key="r" href={`/receipts/${b.receipt_id}`} className="text-brand underline">{b.receipt_number}</Link>],
-              ["Against bill", b.against_bill_id && <Link key="a" href={`/bills/${b.against_bill_id}`} className="text-brand underline">{b.against_number}</Link>], ["Reverse charge", b.reverse_charge && "Yes, you pay the GST to the government"], ["Notes", b.notes], ["Differences accepted because", b.difference_note], ["Cancelled because", b.cancel_reason]]} />
+              ["Against bill", b.against_bill_id && <Link key="a" href={`/bills/${b.against_bill_id}`} className="text-brand underline">{b.against_number}</Link>], ["Input credit counted in", month && (b.reverse_charge ? monthLabel(month) : <Link key="c" href="/returns" className="text-brand underline">{monthLabel(month)}</Link>)], ["Reverse charge", b.reverse_charge && "Yes, you pay the GST to the government"], ["Notes", b.notes], ["Differences accepted because", b.difference_note], ["Cancelled because", b.cancel_reason]]} />
             {approved && isBill && <dl className="mt-4 max-w-xs space-y-1 border-t border-line pt-3 tabular-nums">{!zero(b.credited) && <div className="flex justify-between"><dt className="text-muted">Credit notes</dt><dd>-{formatINR(b.credited)}</dd></div>}{!zero(b.paid) && <div className="flex justify-between"><dt className="text-muted">Paid</dt><dd>-{formatINR(b.paid)}</dd></div>}
               <div className="flex justify-between font-semibold"><dt>{new D(b.balance).isNegative() ? "Vendor owes you" : "Still to pay"}</dt><dd data-testid="balance">{formatINR(new D(b.balance).abs())}</dd></div></dl>}
           </Card>
@@ -398,6 +401,7 @@ export async function BillPage({ params, searchParams }: { params: Id; searchPar
             {owing && <Link href={`/vendor-payments/new?bill=${id}`} className={wideMain}>Record payment</Link>}
             <Link href={`/bills/new?against=${id}`} className={wide}>Enter vendor credit note</Link></div></Card>}
           {files.length > 0 && <FileView files={files} />}
+          {approved && office && month && !b.reverse_charge && <MoveCredit id={id} month={month.slice(0, 7)} />}
           {approved && office && <CancelBill id={id} name={name} />}
         </aside>
       </div>
@@ -511,7 +515,7 @@ export async function ExpenseNew({ searchParams }: { searchParams: Search }) {
   const s = await requireScreen("/expenses");
   if (!canEdit(s.role, "purchases")) notFound();
   const id = wanted((await searchParams).file);
-  const [f] = id ? await s.db((sql) => sql`select id, file_name, content_type from attachments where id = ${id} and bill_id is null and expense_id is null`) : [];
+  const [f] = id ? await s.db((sql) => sql`select id, file_name, content_type from attachments where id = ${id} and bill_id is null and expense_id is null and filing_id is null`) : [];
   return <><PageHead title="Add an expense" /><ExpenseForm data={{ today: todayInIndia(), requestId: randomUUID(), file: f && { id: f.id, name: f.file_name, type: f.content_type } }} /></>;
 }
 export async function ExpensePage({ params, searchParams }: { params: Id; searchParams: Search }) {

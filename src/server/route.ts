@@ -16,3 +16,5 @@ const fileName = (name: string) => name.replace(/[^\w.-]+/g, "-");
 export const json = (body: unknown, name: string) => new Response(JSON.stringify(body, null, 2), {
   headers: { "Content-Type": "application/json", "Content-Disposition": `attachment; filename="${fileName(name)}"` } });
 export const plainText = (body: string) => new Response(body, { status: 422, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+export const zip = (body: ReadableStream<Uint8Array>, name: string) => new Response(body, {
+  headers: { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${fileName(name)}"` } });

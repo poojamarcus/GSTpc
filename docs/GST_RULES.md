@@ -2,7 +2,7 @@
 
 Each rule shows where it was read and when. **Confirmed** means read at an official source. **Not confirmed** means the app uses it, but no official text could be opened from the build workspace. Your CA should check every "Not confirmed" row, and the questions at the end, before the first real invoice.
 
-Sources were read on 27-12-2026. The sales, e-way bill and e-invoice rules were read on 28-12-2026.
+Sources were read on 27-12-2026. The sales, e-way bill, e-invoice and return rules were read on 28-12-2026.
 
 ## Rates
 
@@ -101,6 +101,34 @@ The app does not make refund vouchers (Rule 51). If you return an advance, ask y
 - A solar 70:30 line is sent as two e-invoice lines, one for goods and one for service.
 - A recorded signed QR must match the document's number, GSTIN, total and IRN. The app does not verify the government's digital signature on it.
 
+## Returns (Phase 6)
+
+"Rules" means the same text as above, as of 01-06-2021; later amendments were **not checked**. "Portal guide" means the [GSTR-1 guide](https://tutorial.gst.gov.in/userguide/returns/GSTR_1.htm) and its [page on filling the tables](https://tutorial.gst.gov.in/userguide/returns/Creation_of_Outward_Supplies_Return_in_GSTR-1.htm).
+
+| Rule | Status | Source |
+|---|---|---|
+| GSTR-1 due on the 11th; quarterly on the 13th after the quarter | Confirmed | Portal guide |
+| Quarterly filers may report business invoices monthly (IFF) from the 1st to the 13th, up to Rs 50 lakh a month; these are not repeated in the quarter's GSTR-1 | Confirmed as of 2021 | Rules, 59(2) and (3) |
+| GSTR-1 is refused when an earlier GSTR-3B is not filed | Confirmed as of 2021 | Rules, 59(6) |
+| GSTR-3B due on the 20th; quarterly on the 22nd or 24th, by state | Confirmed as of 2021. The states are a list in Settings | Rules, 61(1) |
+| PMT-06 for the first two months of a quarter due on the 25th | Confirmed as of 2021 | Rules, 61(3) |
+| Sales to unregistered buyers in other states are listed one by one above Rs 1 lakh, from August 2024 (Rs 2.5 lakh before) | Confirmed | Portal guide |
+| HSN summary split into registered and unregistered buyers from May 2025; table 13 is compulsory | Confirmed | Portal guide |
+| Order of credit: IGST first, for IGST and then CGST and SGST; CGST and SGST never pay each other; reverse charge only in cash | Confirmed as of 2021 | Rules, 88A, with sections 49, 49A and 49B |
+| GSTR-3B table 3 is filled from GSTR-1 and locked; corrections before filing go through GSTR-1A | **Not confirmed**. GSTR-1A itself is in the portal guide | [asbanka.com](https://asbanka.com/2026/06/23/gstr-3b-hard-locking-gstr-1a-ims-itc/) |
+| Input credit locked to GSTR-2B | **Not confirmed**. Sources disagree. A setting, off by default; the app warns either way | [indefine.in](https://indefine.in/gstr-3b-hard-locking-september-2026/), [gstrecopro.in](https://gstrecopro.in/blogs/gstr-3b-hard-locking-2026-guide) |
+| An invoice left untouched in IMS counts as accepted | **Not confirmed** | Same guides |
+| No return can be filed more than three years after its due date | **Not confirmed** at source | [ClearTax](https://cleartax.in/s/gstr-1) |
+| GSTR-9 and 9C due on 31 December; GSTR-9 optional up to Rs 2 crore, 9C above Rs 5 crore | **Not confirmed** at source | [Taxmann](https://www.taxmann.com/post/blog/gstr-9-due-date), [studycaller.com](https://studycaller.com/news/gstr-9-due-31-december-2026-rs-2-crore-exempt-gstr-9c-above-rs-5-crore) |
+
+- Due days and limits are dated rows on the Company settings screen. A single extension by the government is recorded on the return itself, with its notification.
+- The GSTR-1 file for the portal follows the layout used by current open-source software. It was **not** checked against an official schema. **Upload one as a trial and compare the totals before relying on it.**
+- The GSTR-2B reader was tried on sample files in the current and the older JSON layout, and on Excel. It has not seen a file of your own GSTIN.
+- **Not prepared:** amendments of earlier returns (tables 9A, 9C, 10), refund vouchers, GSTR-1A, and the figures of GSTR-9 and 9C.
+- For a quarterly filer, the HSN summary and documents issued cover the whole quarter, while business invoices already in the IFF are left out of the invoice tables.
+- Challans marked "supply, invoice to follow" are left out of the documents issued table.
+- In the Tally files, bank payments use one ledger named "Bank (choose yours)". The files were checked for balance, but never imported in Tally.
+
 ## Questions for your CA
 
 1. Which rate and SAC apply to your electrical supply-and-installation contracts?
@@ -121,3 +149,9 @@ The app does not make refund vouchers (Rule 51). If you return an advance, ask y
 16. Please check the "Not confirmed" e-way bill and e-invoice limits: 180 days, 360 days, 8 hours before expiry, 24 hours for an IRN, and 30 days to register.
 17. On an e-way bill for an invoice with goods and services, is it right to show the services under "other value"?
 18. Do goods you carry to your own project site need an e-way bill from a challan, and what reason should be written?
+19. Should credit be claimed only for bills in GSTR-2B? This decides the setting.
+20. For quarterly filing, should the HSN summary and documents issued in GSTR-1 cover the whole quarter, as the app does?
+21. Please import one month's Tally files into a copy of the company and check the ledger names and entries.
+22. Which challans belong in table 13, and how do you want a refunded advance reported?
+23. Do you need GSTR-9 this year, and who prepares it?
+24. Is 30 November after the year still the last date to claim credit on an old bill?

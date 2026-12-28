@@ -22,6 +22,7 @@ Next.js 16 App Router, TypeScript 6 (7 is not supported by typescript-eslint yet
 - Sales documents: `src/lib/sales/compute.ts` works out totals for both browser and server; `src/server/sales/documents.ts` saves; only `app.issue_document` gives a number, and it checks every total again. Payments and stock change only through `app.*` functions.
 - Purchases: `src/lib/purchases/compute.ts` and `src/server/purchases/documents.ts`, same pattern as sales. The database flags bill differences in `app.match_bill`; approval needs a note when there are any. Input credit is a status on each bill line.
 - E-way bills and e-invoices: `src/lib/gov` builds and reads portal files; `src/server/gov` has the manual, GSP and test adapters behind one interface; `app.*` functions check every limit. Test numbers need the row in `app.environment` that only `seed.sql` adds.
+- GST returns: `src/lib/gst` works out GSTR-1, 3B, 2B matching and the Tally file; `src/server/gst` loads and exports. Marking a return as filed goes through `app.file_return`, which keeps a snapshot and locks its period by trigger. The credit month of a bill line is `credit_period`. Reminders: `app.send_filing_reminders()`, run by Home and by `POST /api/jobs/daily`.
 - Drafts save themselves through `src/components/use-draft.ts`.
 - Uploaded files: `uploadFile` checks the real type; they are served only by `/files/attachments/[id]`, the one path our own pages may frame.
 - PDFs: `src/server/pdf`, drawn from the snapshot saved at issue. Place fixed footers from the top of the page, not the bottom.

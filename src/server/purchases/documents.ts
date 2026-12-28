@@ -57,7 +57,7 @@ export async function savePurchase(sql: Sql, d: PurchaseInput): Promise<ActionRe
   await sql`insert into ${sql(lines)} ${sql(rows)}`;
   if (!order) {
     await sql`update attachments set bill_id = null where bill_id = ${saved.id} and not (id = any(${d.files}::uuid[]))`;
-    if (d.files.length) await sql`update attachments set bill_id = ${saved.id} where id = any(${d.files}::uuid[]) and bill_id is null and expense_id is null`;
+    if (d.files.length) await sql`update attachments set bill_id = ${saved.id} where id = any(${d.files}::uuid[]) and bill_id is null and expense_id is null and filing_id is null`;
   }
   return { ok: true, data: { id: saved.id, version: saved.version } };
 }

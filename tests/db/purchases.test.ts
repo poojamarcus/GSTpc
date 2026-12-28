@@ -202,7 +202,7 @@ describe("vendor bills", () => {
     await expect(decide(u.ca, true)).rejects.toMatchObject({ code: "42501" });
     await decide(u.accountant, true);
     await expect(decide(u.accountant, false)).rejects.toThrow(/already been decided/);
-    expect((await admin`select changed_fields from audit_log where row_id = ${l.id}`)[0].changed_fields).toContain("credit");
+    expect((await admin`select changed_fields from audit_log where row_id = ${l.id} order by id desc limit 1`)[0].changed_fields).toContain("credit");
     await expect(admin`update purchase_bill_lines set quantity = 1 where id = ${l.id}`).rejects.toThrow(/cannot be changed/);
     const far = await approved({ vendor: farVendor, line: { credit: "pending" } });
     const [f] = await admin`select id from purchase_bill_lines where document_id = ${far}`;

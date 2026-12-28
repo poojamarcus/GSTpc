@@ -33,6 +33,19 @@ export const LIMITS = {
   eway_extension_max: { label: "Longest total life of an e-way bill", unit: "days", card: "gov" },
   einvoice_cancel: { label: "Time to cancel an IRN", unit: "hours", card: "gov" },
   einvoice_report: { label: "Time to register an e-invoice, for turnover of 10 crore or more", unit: "days", card: "gov" },
+  due_gstr1_monthly: { label: "GSTR-1, filing every month: due on this day of the next month", unit: "day", card: "returns" },
+  due_gstr1_quarterly: { label: "GSTR-1, filing every quarter: due on this day after the quarter", unit: "day", card: "returns" },
+  due_iff: { label: "IFF: due on this day of the next month", unit: "day", card: "returns" },
+  due_3b_monthly: { label: "GSTR-3B, filing every month: due on this day of the next month", unit: "day", card: "returns" },
+  due_3b_group1: { label: "GSTR-3B, filing every quarter, southern and western states, MP and Chhattisgarh", unit: "day", card: "returns" },
+  due_3b_group2: { label: "GSTR-3B, filing every quarter, other states", unit: "day", card: "returns" },
+  due_pmt06: { label: "PMT-06 payment: due on this day of the next month", unit: "day", card: "returns" },
+  due_annual_month: { label: "GSTR-9 and 9C: due at the end of this month (12 is December)", unit: "month", card: "returns" },
+  b2c_large: { label: "Invoices to unregistered buyers in other states are listed one by one above", unit: "rupees", card: "returns" },
+  iff_monthly_cap: { label: "Most that one IFF can hold", unit: "rupees", card: "returns" },
+  filing_years: { label: "A return can no longer be filed this long after its due date", unit: "years", card: "returns" },
+  credit_claim_months: { label: "Input credit of a year can be claimed until this many months after it", unit: "months", card: "returns" },
+  match_tolerance: { label: "GSTR-2B matching ignores differences up to", unit: "rupees", card: "returns" },
 } as const;
 
 export type BuyVendor = { id: string; name: string; gstin: string | null; registration: "registered" | "unregistered" | "composition" | "overseas"; stateCode: string; creditDays: number };

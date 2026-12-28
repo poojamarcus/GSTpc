@@ -2,12 +2,15 @@ import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { Message } from "@/components/ui/message";
 import { formatDateTime } from "@/lib/dates";
+import { canOpen } from "@/lib/roles";
 import { markAllRead } from "@/server/actions/notifications";
 import { requireScreen } from "@/server/session";
 
 export default async function Home({ searchParams }: PageProps<"/">) {
   const s = await requireScreen("/");
   const denied = (await searchParams).denied;
+  // The daily job does this too. Here it means nobody misses a reminder when that job is not set up.
+  if (canOpen(s.role, "/returns")) await s.db((sql) => sql`select app.send_filing_reminders()`);
   const alerts = await s.db((sql) => sql<{ id: string; title: string; body: string; href: string | null; read_at: Date | null; created_at: Date }[]>`
     select id, title, body, href, read_at, created_at from notifications order by created_at desc limit 20`);
   const unread = alerts.filter((a) => !a.read_at).length;
@@ -22,7 +25,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           {unread > 0 && <ActionForm action={markAllRead} submit="Mark all as read" busy="Saving..." className="" />}
         </div>
         {alerts.length === 0
-          ? <p className="mt-3 rounded-lg border border-line bg-card p-4 text-muted">No alerts. New devices, new users and role changes will appear here for the founder.</p>
+          ? <p className="mt-3 rounded-lg border border-line bg-card p-4 text-muted">No alerts. Filing reminders appear here, and for the founder also new devices, new users and role changes.</p>
           : <ul className="mt-3 divide-y divide-line rounded-lg border border-line bg-card">
               {alerts.map((a) => (
                 <li key={a.id} className="p-4">
