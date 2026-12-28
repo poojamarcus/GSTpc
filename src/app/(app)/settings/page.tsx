@@ -3,6 +3,9 @@ import { canEdit } from "@/lib/roles";
 import { BUSINESS_TYPES, TURNOVER } from "@/lib/schemas/company";
 import { LimitForm } from "@/features/purchases/controls";
 import { LIMITS } from "@/lib/purchases/types";
+import { OnHoldForm, StateLimitForm } from "@/features/gov/controls";
+import { onHoldChanges } from "@/server/gov/documents";
+import { formatINR } from "@/lib/tax/money";
 import { todayInIndia } from "@/lib/tax/dates";
 import { STATES } from "@/lib/tax/states";
 import { requireScreen } from "@/server/session";
@@ -13,13 +16,14 @@ export const metadata = { title: "Company settings" };
 export default async function Settings() {
   const s = await requireScreen("/settings");
   const editor = canEdit(s.role, "settings");
-  const [[c], gstins, banks, series, limits] = await s.db(async (sql) => {
+  const [[c], gstins, banks, series, limits, stateLimits, onHold] = await s.db(async (sql) => {
     if (editor) await sql`select app.prepare_series()`;
     return [
       await sql`select * from company`, await sql`select * from gstin_registrations where is_active order by created_at`, await sql`select * from app.masked_bank_accounts()`,
       await sql`select n.id, n.prefix, n.digits, n.next_number, n.used, n.financial_year, t.name, g.gstin from number_series n join document_types t on t.code = n.document_type
         join gstin_registrations g on g.id = n.gstin_id where n.financial_year = app.financial_year(app.today()) order by g.created_at, t.sort_order`,
       await sql`select * from compliance_limits where effective_to is null order by code desc`,
+      await sql`select * from state_eway_limits where effective_to is null order by state_code = 'ALL' desc, state_code`, await onHoldChanges(sql),
     ] as const;
   });
   const facts: [string, string | null][] = [
@@ -68,9 +72,18 @@ export default async function Settings() {
             </ul>
           </>}
         </Card>
-        {limits.length > 0 && <Card title="Legal limits for paying vendors"><ul className="divide-y divide-line">{limits.map((l) => <li key={l.id} className="py-3">
-          <div className="flex justify-between gap-4"><span>{LIMITS[l.code as keyof typeof LIMITS]}</span><span className="font-semibold whitespace-nowrap">{l.days} days</span></div>
-          {editor && <LimitForm code={l.code} days={l.days} from={todayInIndia()} source={l.source} />}</li>)}</ul></Card>}
+        {(["vendors", "gov"] as const).map((card) => <Card key={card} title={card === "vendors" ? "Legal limits for paying vendors" : "Legal limits for e-way bills and e-invoices"}>
+          <ul className="divide-y divide-line">{Object.keys(LIMITS).flatMap((code) => limits.filter((l) => l.code === code)).filter((l) => LIMITS[l.code as keyof typeof LIMITS].card === card).map((l) => { const about = LIMITS[l.code as keyof typeof LIMITS]; return <li key={l.id} className="py-3">
+            <div className="flex justify-between gap-4"><span>{about.label}</span><span className="font-semibold whitespace-nowrap">{l.value} {about.unit}</span></div>
+            {editor && <LimitForm code={l.code} days={l.value} from={todayInIndia()} source={l.source} />}</li>; })}</ul></Card>)}
+        <Card title="When an e-way bill is needed">
+          <p className="mb-3 max-w-prose text-sm text-muted">For goods worth more than this, tax included. States may set another limit for goods that stay inside the state. Until you add yours, the app uses the national limit, which only means more reminders.</p>
+          <ul className="divide-y divide-line">{stateLimits.map((l) => <li key={l.id} className="py-2">
+            <div className="flex justify-between gap-4"><span>{l.state_code === "ALL" ? "Between states, and in states not listed" : `Inside ${STATES[l.state_code]}`}</span><span className="font-semibold tabular-nums whitespace-nowrap">Rs {formatINR(l.amount)}</span></div>
+            <p className="text-sm text-muted">{l.source}</p></li>)}</ul>
+          {editor && <StateLimitForm from={todayInIndia()} />}
+        </Card>
+        {editor && <Card title="E-way bill changes on hold"><OnHoldForm on={onHold} /></Card>}
       </div>
     </>
   );

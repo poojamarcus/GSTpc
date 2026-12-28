@@ -53,11 +53,33 @@ export function unpackedSize(bytes: ArrayBuffer): number {
 
 export class SheetError extends Error {}
 
-/** Reads the first sheet as records keyed by header. */
-export async function readSheet(bytes: ArrayBuffer, headers: string[]): Promise<{ line: number; cells: Record<string, Cell> }[]> {
+async function open(bytes: ArrayBuffer): Promise<ExcelJS.Workbook> {
   if (unpackedSize(bytes) > 40 * 1024 * 1024) throw new SheetError("This file is too large when opened, or is damaged. Copy only the filled rows into a fresh template.");
   const book = new ExcelJS.Workbook();
   try { await book.xlsx.load(bytes); } catch { throw new SheetError("This file could not be read. Save it again as an Excel workbook (.xlsx)."); }
+  return book;
+}
+/** For files made by a government portal: finds the heading row by itself and keeps the time in dates. */
+export async function readForeignSheet(bytes: ArrayBuffer, isHeading: (cells: Cell[]) => boolean): Promise<Record<string, Cell>[]> {
+  const book = await open(bytes);
+  for (const sheet of book.worksheets) {
+    if (sheet.actualRowCount > MAX_ROWS + 20) throw new SheetError(`Import at most ${MAX_ROWS} rows at a time.`);
+    let heads: Cell[] | null = null;
+    const rows: Record<string, Cell>[] = [];
+    sheet.eachRow((row, line) => {
+      const cells: Cell[] = [];
+      row.eachCell((c, i) => { cells[i] = c.value instanceof Date ? c.value.toISOString().slice(0, 19).replace("T", " ") : text(c.value); });
+      if (heads) rows.push(Object.fromEntries(heads.map((h, i) => [h, cells[i] ?? ""] as const).filter(([h]) => h)));
+      else if (line <= 20 && isHeading(cells.filter(Boolean))) heads = cells;
+    });
+    if (heads) return rows;
+  }
+  throw new SheetError("No e-way bill or IRN column was found in this file. Choose the file the portal gave you after the upload.");
+}
+
+/** Reads the first sheet as records keyed by header. */
+export async function readSheet(bytes: ArrayBuffer, headers: string[]): Promise<{ line: number; cells: Record<string, Cell> }[]> {
+  const book = await open(bytes);
   const sheet = book.worksheets[0];
   if (!sheet) throw new SheetError("The file has no sheets.");
   if (sheet.actualRowCount > MAX_ROWS + 1) throw new SheetError(`Import at most ${MAX_ROWS} rows at a time.`);

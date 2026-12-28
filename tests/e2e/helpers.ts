@@ -23,7 +23,7 @@ async function signIn(page: Page, role: string) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
-  if (role === "founder") {
+  if (["founder", "accountant", "ca"].includes(role)) {
     await page.getByRole("button", { name: /show the QR code/ }).click();
     const secret = (await page.getByTestId("totp-secret").textContent())!;
     await page.getByLabel("6-digit code from the app").fill(new TOTP({ secret }).generate());

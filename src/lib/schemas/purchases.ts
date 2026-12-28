@@ -73,4 +73,4 @@ export const expenseSchema = z.object({
 });
 export const useBillPaymentSchema = z.object({ paymentId: z.uuid(), billId: z.uuid("Choose a bill."), amount: amount(2, 12) });
 export const approveSchema = z.object({ id: z.uuid(), version: z.string().max(60), note: text(500) });
-export const limitSchema = z.object({ code: z.enum(Object.keys(LIMITS) as [keyof typeof LIMITS]), days: whole(1000).pipe(z.number().min(1, "Enter the number of days.")), from: isoDate, source: required("Say where this comes from.") });
+export const limitSchema = z.object({ code: z.enum(Object.keys(LIMITS) as [keyof typeof LIMITS]), days: whole(1000).pipe(z.number().min(1, "Enter a number above zero.")), from: isoDate, source: required("Say where this comes from.") });

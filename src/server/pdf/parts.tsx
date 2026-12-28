@@ -88,7 +88,7 @@ export function Signature({ name, images }: { name: string; images: Images }) {
 export function Sheet({ children, mark, footer }: { children: ReactNode; mark?: string; footer: string }) {
   return (
     <Page size="A4" style={s.page}>
-      {mark && <Text style={s.mark} fixed>{mark}</Text>}
+      {mark && <Text style={mark.length > 10 ? [s.mark, { fontSize: 46 }] : s.mark} fixed>{mark}</Text>}
       {children}
       <View style={s.foot} fixed>
         <Text>{footer}</Text>
@@ -97,6 +97,7 @@ export function Sheet({ children, mark, footer }: { children: ReactNode; mark?: 
     </Page>
   );
 }
-export const qr = (text: string) => QRCode.toBuffer(text, { margin: 1, width: 360, errorCorrectionLevel: "M" });
+/** A signed QR from the portal is long, so it needs more dots and the lowest error correction to stay readable in print. */
+export const qr = (text: string, level: "L" | "M" = "M") => QRCode.toBuffer(text, { margin: level === "L" ? 2 : 1, width: level === "L" ? 1000 : 360, errorCorrectionLevel: level });
 export { Image, Text, View };
 export const render = (title: string, pages: ReactElement | ReactElement[]) => renderToBuffer(<Document title={title} producer="Power Crest GST">{pages}</Document>);

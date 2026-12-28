@@ -104,7 +104,7 @@ export async function cancelExpense(p: Prev, f: FormData) { return unspend(p, f)
 
 const limit = protectedAction(["founder"], limitSchema, async (s, l) => {
   await s.db((sql) => sql`select app.set_limit(${l.code}, ${l.days}, ${l.from}, ${l.source})`);
-  return done("Saved. Older bills keep the old limit.");
+  return done("Saved. The old limit still applies to earlier dates.");
 });
 export async function setLimit(p: Prev, f: FormData) { return limit(p, f); }
 

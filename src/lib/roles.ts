@@ -16,6 +16,8 @@ export const SCREENS = [
   { href: "/payables", label: "What we owe", group: "Purchases", roles: ["founder", "accountant", "ca"] },
   { href: "/vendor-payments", label: "Vendor payments", group: "Purchases", roles: ["founder", "accountant", "ca"] },
   { href: "/expenses", label: "Expenses", group: "Purchases", roles: ["founder", "accountant", "ca"] },
+  { href: "/eway-bills", label: "E-way bills", group: "GST", roles: ROLES },
+  { href: "/e-invoices", label: "E-invoices", group: "GST", roles: ["founder", "accountant", "ca"] },
   { href: "/customers", label: "Customers", group: "Records", roles: ROLES },
   { href: "/vendors", label: "Vendors", group: "Records", roles: ["founder", "accountant", "store", "ca"] },
   { href: "/items", label: "Items", group: "Records", roles: ROLES },
@@ -44,6 +46,8 @@ export const EDITORS = {
   stock: ["founder", "accountant", "store"],
   purchases: ["founder", "accountant"],
   receipts: ["founder", "accountant", "store"],
+  eway: ["founder", "accountant", "store"],
+  einvoice: ["founder", "accountant"],
   settings: ["founder"],
 } as const satisfies Record<string, readonly Role[]>;
 export const canEdit = (role: Role, what: keyof typeof EDITORS) => (EDITORS[what] as readonly Role[]).includes(role);

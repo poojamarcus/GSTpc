@@ -16,6 +16,7 @@ import { copyLabels } from "@/server/pdf/document";
 import { loadDocument, loadDraft, plain, type DocRow } from "@/server/sales/documents";
 import { loadCategories, loadCustomers, loadGstins, loadItems } from "@/server/sales/lists";
 import { requireScreen } from "@/server/session";
+import { GovCards, GovWarnings, lacksIrn, loadGov } from "../gov/cards";
 import { CancelForm, CopyButton } from "./controls";
 import { DraftEditor } from "./editor";
 import { statusOf, TONE } from "./status";
@@ -23,7 +24,7 @@ import { statusOf, TONE } from "./status";
 const LIMIT = 200;
 const dmy = (iso: string) => iso.split("-").reverse().join("-");
 type Params = Promise<Record<string, string | string[] | undefined>>;
-const EINVOICE = "Your turnover setting means e-invoicing applies to this document. Without an IRN from the government portal it is not a valid invoice, and this version cannot record an IRN yet. Do not send it to the customer.";
+const EINVOICE = "Your turnover setting means e-invoicing applies to this document. Without an IRN from the government portal it is not a valid invoice. After issuing, register it on the portal before you send it to the customer.";
 const outline = `${buttonLink} border border-line bg-card hover:border-brand`;
 
 export async function DocumentList({ section, searchParams }: { section: Section; searchParams: Params }) {
@@ -129,16 +130,16 @@ export async function DocumentPage({ section, params, searchParams }: { section:
     }
     if (section === "challans") add("invoices", await sql<R>`select id, document_type, number, status from invoices where challan_id = ${id}`);
     if (section === "invoices") add("notes", await sql<R>`select id, document_type, number, status from credit_debit_notes where invoice_id = ${id}`);
-    return { ...found, company, customer, edit: null, balance, contacts, payments: [...payments], related };
+    return { ...found, company, customer, edit: null, gov: await loadGov(sql, doc), balance, contacts, payments: [...payments], related };
   });
   if (!x) notFound();
   const { doc, lines, company, customer } = x;
   const type = DOCS[doc.document_type];
   const buyer = doc.snapshot?.buyer ?? customer;
-  const needsIrn = einvoiceApplies(company.turnover_band, doc.document_type, buyer);
-  if (x.edit) return <><PageHead title={`Draft ${type.name}`} /><DraftEditor key={doc.id} initial={x.edit.values} data={x.edit.data} warning={needsIrn ? EINVOICE : undefined} /></>;
+  if (x.edit) return <><PageHead title={`Draft ${type.name}`} /><DraftEditor key={doc.id} initial={x.edit.values} data={x.edit.data} warning={einvoiceApplies(company.turnover_band, doc.document_type, buyer) ? EINVOICE : undefined} /></>;
 
-  const { balance, contacts, payments, related } = x;
+  const { balance, contacts, payments, related, gov } = x;
+  const needsIrn = lacksIrn(gov);
   const st = statusOf(doc, todayInIndia(), balance?.balance, balance?.paid);
   const hasGoods = lines.some((l) => l.parts.some((p) => p.nature === "goods"));
   const pdf = `/files/documents/${doc.document_type}/${doc.id}`;
@@ -161,7 +162,7 @@ export async function DocumentPage({ section, params, searchParams }: { section:
     <>
       <PageHead title={doc.number ?? `Draft ${type.name}`} intro={type.title} />
       {(await searchParams).issued && <div className="mb-4"><Message tone="ok">Issued as {doc.number}.</Message></div>}
-      {needsIrn && issued && <div className="mb-4"><Message tone="error">{EINVOICE}</Message></div>}
+      {gov && <GovWarnings gov={gov} doc={doc} role={s.role} />}
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_260px]">
         <div className="space-y-6">
           <Card>
@@ -203,6 +204,7 @@ export async function DocumentPage({ section, params, searchParams }: { section:
               </>}
             </div>
           </Card>
+          {gov && <GovCards gov={gov} doc={doc} role={s.role} />}
           {issued && CONVERT[doc.document_type].some((t) => canWriteDoc(s.role, DOCS[t].table)) && <Card title="Create from this"><div className="space-y-3">
             {CONVERT[doc.document_type].filter((t) => canWriteDoc(s.role, DOCS[t].table) && (t !== "delivery_challan" || lines.some((l) => l.kind === "goods"))).map((t) => <CopyButton key={t} from={doc.document_type} id={doc.id} to={t} label={`Create ${DOCS[t].name}`} />)}</div></Card>}
           {section !== "notes" && canWriteDoc(s.role, table) && <CopyButton from={doc.document_type} id={doc.id} to={doc.document_type} label="Duplicate" />}

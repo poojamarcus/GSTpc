@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { EinvoiceRow, EwayRow } from "@/lib/gov/types";
 import { ROLES } from "@/lib/roles";
 import { DOCS, einvoiceApplies, type DocType } from "@/lib/sales/types";
 import { documentPdf, type Copy } from "@/server/pdf/document";
@@ -19,9 +20,11 @@ export async function GET(request: Request, { params }: RouteContext<"/files/doc
     // A draft has no saved copy yet, so its preview uses today's details, without the bank account.
     const snapshot = d.doc.snapshot ?? ((await sql`select app.draft_snapshot(${type}, ${id}) as s`)[0].s as Snapshot);
     const [company] = await sql`select turnover_band from company`;
-    return { ...d, snapshot, balance, needsIrn: d.doc.status !== "cancelled" && einvoiceApplies(company.turnover_band, d.doc.document_type, snapshot.buyer) };
+    const [irn] = await sql<EinvoiceRow[]>`select * from einvoice_records where ${id} in (invoice_id, note_id) and status = 'active'`;
+    const [eway] = await sql<EwayRow[]>`select * from eway_bills where ${id} in (invoice_id, challan_id) and status in ('active', 'closed')`;
+    return { ...d, snapshot, balance, irn, eway, needsIrn: !irn && d.doc.status !== "cancelled" && einvoiceApplies(company.turnover_band, d.doc.document_type, snapshot.buyer) };
   });
   if (!found) return notFound();
-  const body = await documentPdf(found.doc, found.lines, found.snapshot, { copy, balance: found.balance?.balance ?? "0", needsIrn: found.needsIrn });
+  const body = await documentPdf(found.doc, found.lines, found.snapshot, { copy, balance: found.balance?.balance ?? "0", needsIrn: found.needsIrn, irn: found.irn, eway: found.eway });
   return pdf(body, `${found.doc.number ?? `draft-${type}`}.pdf`);
 }

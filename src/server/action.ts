@@ -27,6 +27,8 @@ const CONSTRAINTS: Record<string, [string, string]> = {
   gstin_registrations_gstin_key: ["gstin", "This GSTIN has already been added."],
   number_series_prefix: ["prefix", "Another document type already uses this prefix. Each needs its own."],
   one_invoice_per_challan: ["", "An invoice, or a draft of one, already exists for this challan."],
+  eway_number: ["number", "This e-way bill number is already recorded on another document."],
+  einvoice_irn: ["irn", "This IRN is already recorded on another document."],
   no_overlap: ["effectiveFrom", "A rate already covers this date."],
 };
 

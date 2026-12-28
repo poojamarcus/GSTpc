@@ -197,6 +197,7 @@ test("cancelling keeps the number; sales cannot cancel; store sees no invoices",
   await founder.getByRole("button", { name: "Cancel invoice" }).click();
   expect(await replay(await captured, sales)).toMatch(/not allow/i);
   expect((await admin`select status from invoices where id = ${id}`)[0].status).toBe("issued");
+  await expect.poll(() => errors.some((e) => /Failed to fetch/.test(e))).toBe(true); // it may arrive a moment later
   errors.splice(0, errors.length, ...errors.filter((e) => !/ERR_FAILED|Failed to fetch/.test(e))); // the request stopped on purpose above
   await founder.goto(`/invoices/${id}`);
   await founder.getByText("Cancel this invoice").click();

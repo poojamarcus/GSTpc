@@ -13,7 +13,7 @@ const THING: Record<string, string> = { profiles: "user", settings: "setting", r
   customers: "customer", vendors: "vendor", addresses: "address", contacts: "contact", items: "item", tax_categories: "tax rate name", tax_rates: "tax rate", units: "unit",
   quotations: "quotation", invoices: "invoice", delivery_challans: "delivery challan", credit_debit_notes: "credit or debit note", payments_received: "payment",
   payment_allocations: "payment used on an invoice", stock_movements: "stock entry", serial_numbers: "serial number", purchase_orders: "purchase order", goods_receipts: "goods receipt", goods_receipt_lines: "received item", purchase_bills: "vendor bill", purchase_bill_lines: "vendor bill line",
-  payments_made: "vendor payment", payment_made_allocations: "payment used on a bill", expenses: "expense", attachments: "file", compliance_limits: "payment limit" };
+  payments_made: "vendor payment", payment_made_allocations: "payment used on a bill", expenses: "expense", attachments: "file", compliance_limits: "legal limit", state_eway_limits: "e-way bill limit", eway_bills: "e-way bill", eway_events: "e-way bill change", einvoice_records: "IRN", document_sends: "note that a document was sent" };
 function show(v: unknown) {
   if (v === null || v === undefined || v === "") return "(empty)";
   if (typeof v === "object") return JSON.stringify(v);

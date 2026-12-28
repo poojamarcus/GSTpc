@@ -2,7 +2,7 @@
 
 Each rule shows where it was read and when. **Confirmed** means read at an official source. **Not confirmed** means the app uses it, but no official text could be opened from the build workspace. Your CA should check every "Not confirmed" row, and the questions at the end, before the first real invoice.
 
-Sources were read on 27-12-2026. The sales document rules were read on 28-12-2026.
+Sources were read on 27-12-2026. The sales, e-way bill and e-invoice rules were read on 28-12-2026.
 
 ## Rates
 
@@ -36,7 +36,6 @@ The app never picks a rate for inverters, batteries, structures or electrical wo
 | GSTIN: state code, PAN, entity number, Z, check character | Check character method **not confirmed** at source | Widely published method, tested in the app and the database |
 | State codes | Partly confirmed | The e-way bill and e-invoice portals differ for Daman and Diu (25 or 26), so the app accepts both |
 | Unit codes (UQC) | **Not confirmed** | Common codes only. To be checked against the official list before returns are built |
-| E-way bill validity: 1 day for each 200 km or part | **Not confirmed** | The official site refused the connection. To be confirmed before Phase 5 |
 
 ## Sales documents (Phase 3)
 
@@ -75,6 +74,33 @@ The app does not make refund vouchers (Rule 51). If you return an advance, ask y
 - Vendor GST may differ from the app's calculation by up to Rs 1, because programs round differently. This tolerance is our choice.
 - With reverse charge you may have to make your own invoice and payment voucher (section 31(3)(f) and (g)). **The app does not make these.**
 
+## E-way bills and e-invoices (Phase 5)
+
+"Rules" below means the [CGST Rules, Part A, as of 01-06-2021](https://www.gstcouncil.gov.in/sites/default/files/2024-04/01062021-cgst-rules-2017-part-a-rules.pdf). Later amendments were **not checked**. The e-way bill and e-invoice portals refused connections from the build workspace.
+
+| Rule | Status | Source |
+|---|---|---|
+| E-way bill needed when goods are worth more than Rs 50,000, tax included, services and exempt goods left out when invoiced together | Confirmed as of 2021 | Rules, 138(1) and Explanation 2 |
+| Goods sent to another state for job work need one at any value | Confirmed as of 2021 | Rules, 138(1) |
+| Validity: 1 day for each 200 km or part; 20 km for over-dimensional cargo; each day ends at midnight of the following day | Confirmed as of 2021 | Rules, 138(10) |
+| Vehicle to be added within 15 days; cancellation within 24 hours | Confirmed as of 2021 | Rules, 138(9) |
+| Extension up to 8 hours after expiry | Confirmed as of 2021 | Rules, 138(10) |
+| Extension from 8 hours before expiry; document not older than 180 days; no extension beyond 360 days | **Not confirmed** at source | From the build brief |
+| Some states have a different limit inside the state | **Not confirmed**. The app uses Rs 50,000 until the founder adds a state's limit with its source | [IndiaFilings](https://www.indiafilings.com/learn/eway-bill-limit). Sources differ, and West Bengal reportedly changed in June 2026 ([Taxscan](https://www.taxscan.in/top-stories/west-bengal-lowers-eway-bill-threshold-for-intrastate-goods-movement-from-lakh-to-from-june1-1446463)) |
+| Ship-to GSTIN and closing an e-way bill: on hold, no new date found | **Not confirmed** at source | [Tally](https://tallysolutions.com/gst/bill-to-ship-to-e-way-bill-compliance/), [Taxmann](https://www.taxmann.com/post/blog/gstn-issues-api-advisory-for-ship-to-gstin-capture-and-voluntary-ewb-closure). Off by default in Company settings |
+| Where e-invoicing applies, an invoice without an IRN is not an invoice | Confirmed as of 2021 | Rules, 48(4) and (5) |
+| E-invoicing applies above Rs 5 crore turnover in any year since 2017-18, to business and export sales and their notes | **Not confirmed** at source | From the build brief |
+| Turnover of Rs 10 crore or more: register within 30 days. IRN cancelled only within 24 hours | **Not confirmed** at source | From the build brief |
+
+**Portal files**
+
+- E-invoice: which fields are needed and their lengths were read in Notification 60/2020-Central Tax (FORM GST INV-01). The short names in the JSON file were **not** read officially.
+- E-way bill: the file layout (version 1.0.0621) was **not** read officially.
+- Both layouts follow current open-source billing software. The app checks every file against our own copy of the layout, not the government's schema. **Upload one file of each kind on the portal as a trial before relying on them.**
+- Total value on an e-way bill equals the printed invoice. Services on the same invoice and round-off go under "other value".
+- A solar 70:30 line is sent as two e-invoice lines, one for goods and one for service.
+- A recorded signed QR must match the document's number, GSTIN, total and IRN. The app does not verify the government's digital signature on it.
+
 ## Questions for your CA
 
 1. Which rate and SAC apply to your electrical supply-and-installation contracts?
@@ -91,3 +117,7 @@ The app does not make refund vouchers (Rule 51). If you return an advance, ask y
 12. Which of your usual purchases have blocked credit?
 13. Are the 15 and 45 day limits right for your vendors, and from which day do they count?
 14. When a vendor's credit note arrives, does the 180-day rule apply only to the rest of the bill?
+15. What is the e-way bill limit inside your state, and which notification sets it?
+16. Please check the "Not confirmed" e-way bill and e-invoice limits: 180 days, 360 days, 8 hours before expiry, 24 hours for an IRN, and 30 days to register.
+17. On an e-way bill for an invoice with goods and services, is it right to show the services under "other value"?
+18. Do goods you carry to your own project site need an e-way bill from a challan, and what reason should be written?

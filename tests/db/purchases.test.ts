@@ -96,7 +96,7 @@ describe("who may do what", () => {
       (sql) => sql`update purchase_bills set status = 'approved' where id = ${d.id}`, (sql) => sql`update purchase_bills set vendor_key = 'x' where id = ${d.id}`,
       (sql) => sql`insert into payments_made (request_id, vendor_id, paid_on, amount, mode) values (gen_random_uuid(), ${vendor}, ${today}, 1, 'cash')`,
       (sql) => sql`insert into payment_made_allocations (payment_id, bill_id, amount) values (gen_random_uuid(), ${d.id}, 1)`,
-      (sql) => sql`insert into goods_receipts (request_id) values (gen_random_uuid())`, (sql) => sql`update expenses set amount = 1`, (sql) => sql`update compliance_limits set days = 900`];
+      (sql) => sql`insert into goods_receipts (request_id) values (gen_random_uuid())`, (sql) => sql`update expenses set amount = 1`, (sql) => sql`update compliance_limits set value = 900`];
     for (const t of tries) await expect(as(u.founder, t)).rejects.toMatchObject({ code: "42501" });
   });
 });

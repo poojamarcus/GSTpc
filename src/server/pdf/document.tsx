@@ -1,5 +1,7 @@
 import "server-only";
 import { Fragment } from "react";
+import { formatDateTime } from "@/lib/dates";
+import { TEST_MARK, type EinvoiceRow, type EwayRow } from "@/lib/gov/types";
 import { upiLink } from "@/lib/sales/share";
 import { CHALLAN_PURPOSES, DOCS, NOTE_REASONS } from "@/lib/sales/types";
 import { amountInWords, D, formatINR, sum } from "@/lib/tax/money";
@@ -24,7 +26,7 @@ export function copyLabels(type: DocRow["document_type"], hasGoods: boolean, cop
 const W = { no: 18, hsn: 48, qty: 50, price: 56, off: 38, taxable: 64, gst: 32, total: 66 };
 const money = (v: string) => formatINR(v);
 
-export async function documentPdf(doc: DocRow, lines: LineRow[], snapshot: Snapshot, extra: { copy: Copy; balance: string; needsIrn: boolean }): Promise<Buffer> {
+export async function documentPdf(doc: DocRow, lines: LineRow[], snapshot: Snapshot, extra: { copy: Copy; balance: string; needsIrn: boolean; irn?: EinvoiceRow; eway?: EwayRow }): Promise<Buffer> {
   const { seller, buyer } = snapshot;
   const type = DOCS[doc.document_type];
   const isInvoice = type.table === "invoices";
@@ -38,10 +40,14 @@ export async function documentPdf(doc: DocRow, lines: LineRow[], snapshot: Snaps
   });
   const showQr = isInvoice && doc.status === "issued" && !!snapshot.upi_id && new D(extra.balance).gt(0);
   const payQr = showQr ? await qr(upiLink({ upiId: snapshot.upi_id!, payee: seller.legal_name, amount: extra.balance, invoiceNumber: doc.number! })) : null;
+  const { irn, eway } = extra;
+  const test = !!irn?.is_test || !!eway?.is_test;
+  // The code from the portal, drawn exactly as received. A test record never gets one.
+  const signedQr = irn && !irn.is_test ? await qr(irn.signed_qr, "L") : null;
   const mixed = doc.document_type === "tax_invoice" && !buyer.gstin && rates.some((r) => r.rate === "0") && !doc.under_lut;
   const title = mixed ? "Invoice-cum-bill of supply" : type.title;
   const zeroRated = isInvoice && doc.supply !== "domestic";
-  const mark = doc.status === "draft" ? "DRAFT" : doc.status === "cancelled" ? "CANCELLED" : undefined;
+  const mark = doc.status === "draft" ? "DRAFT" : doc.status === "cancelled" ? "CANCELLED" : test ? TEST_MARK : undefined;
   const hasGoods = parts.some((p) => p.nature === "goods");
   const facts: [string, string][] = [
     [`${type.title === "Tax invoice" ? "Invoice" : type.title} no.`, doc.number ?? "Given when issued"], ["Date", dmy(doc.document_date)],
@@ -50,6 +56,7 @@ export async function documentPdf(doc: DocRow, lines: LineRow[], snapshot: Snaps
     ...(doc.reason ? [["Reason", NOTE_REASONS[doc.reason as keyof typeof NOTE_REASONS]] as [string, string]] : []),
     ...(doc.purpose ? [["Purpose", CHALLAN_PURPOSES[doc.purpose as keyof typeof CHALLAN_PURPOSES]] as [string, string]] : []),
     ...(doc.vehicle_number ? [["Vehicle", doc.vehicle_number] as [string, string]] : []),
+    ...(eway?.number ? [["E-way bill", `${eway.number}${eway.is_test ? ` ${TEST_MARK}` : ""}`] as [string, string]] : []),
     ...(doc.customer_reference ? [["Your order", [doc.customer_reference, doc.customer_reference_date && `dated ${dmy(doc.customer_reference_date)}`].filter(Boolean).join(" ")] as [string, string]] : []),
     ["Place of supply", stateName(doc.place_of_supply)],
     ["Reverse charge", doc.reverse_charge ? "Yes" : "No"],
@@ -72,6 +79,15 @@ export async function documentPdf(doc: DocRow, lines: LineRow[], snapshot: Snaps
           {facts.map(([k, v]) => <View key={k} style={s.row}><Text style={{ width: 82, color: "#333" }}>{k}</Text><Text style={[s.bold, { flex: 1 }]}>{v}</Text></View>)}
         </View>
       </View>
+      {irn && <View style={[s.box, s.row, { gap: 10, marginBottom: 8, alignItems: "center" }]} wrap={false}>
+        {/* eslint-disable-next-line jsx-a11y/alt-text -- PDF image */}
+        {signedQr ? <Image src={{ data: signedQr, format: "png" }} style={{ width: 118, height: 118 }} /> : <Text style={[s.bold, { width: 118, fontSize: 14, textAlign: "center" }]}>{TEST_MARK}</Text>}
+        <View style={{ flex: 1 }}>
+          <Text style={s.label}>IRN</Text><Text style={s.bold}>{irn.irn.replace(/(.{32})(?=.)/g, "$1\n")}</Text>
+          <Text style={[s.label, { marginTop: 4 }]}>Acknowledgement number</Text><Text style={s.bold}>{irn.ack_number}</Text>
+          <Text style={[s.label, { marginTop: 4 }]}>Acknowledgement date</Text><Text style={s.bold}>{formatDateTime(irn.ack_at)}</Text>
+        </View>
+      </View>}
       <View style={[s.row, { gap: 8, marginBottom: 8 }]}>
         <Party label={doc.document_type === "delivery_challan" ? "Consignee" : "Bill to"} name={buyer.name} address={snapshot.billing} gstin={buyer.gstin} pan={buyer.pan} />
         <Party label="Deliver to" name={buyer.name} address={snapshot.shipping ?? snapshot.billing} />
