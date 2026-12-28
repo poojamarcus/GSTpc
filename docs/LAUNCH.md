@@ -27,7 +27,7 @@ Open every account with a **company** email address and a company card, turn on 
 The code is at [poojamarcus/GSTpc](https://github.com/poojamarcus/GSTpc). The checks run there by themselves at every change. The repository is **public**, by the founder's choice: never put real data, passwords or keys in it. It can be made private under Settings, Danger Zone.
 
 ### 2. Two databases (You approve, Tech does it)
-Progress on 28-12-2026: `power-crest-staging` exists in Mumbai on the free plan and has all its tables (items 2 and 3). Items 4 to 7 are open for it. `power-crest-production` has not been created.
+Progress on 28-12-2026: `power-crest-staging` exists in Mumbai on the free plan and has all its tables. The `app_server` password is set and sign-ups are off (both checked). Not checked: minimum password length 12, TOTP, Enforce SSL, and the downloaded certificate. `power-crest-production` has not been created. A free database is paused after about a week with little use; resume it in the Supabase dashboard.
 
 1. You: sign up at supabase.com, create an organisation for the company, and choose the **Pro** plan.
 2. Create two projects in the region **Mumbai (ap-south-1)**: `power-crest-staging` and `power-crest-production`. Save each database password in your password manager.
@@ -44,6 +44,8 @@ npx supabase db push --remote="$ADMIN_DATABASE_URL"
 8. Open Advisors, Security. Read every warning.
 
 ### 3. The app on Vercel (You approve, Tech does it)
+On hold since 28-12-2026, by the founder's choice, until the CA has answered. The Pro trial is free for 14 days, then $20 a month unless cancelled, so start it when people have time to test. Netlify's free plan was tried and rejected: its servers are in the USA, far from the database, and pages took 1 to 4 seconds, Home much longer.
+
 1. You: create a team for the company at vercel.com and choose **Pro**.
 2. Import the GitHub repository. The region (Mumbai) and the daily job are set in `vercel.json`.
 3. Add every setting from `.env.example`, twice:
