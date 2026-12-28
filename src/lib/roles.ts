@@ -3,17 +3,23 @@ export type Role = (typeof ROLES)[number];
 
 /** Who may open each screen. The database enforces the same rules again. */
 export const SCREENS = [
-  { href: "/", label: "Home", roles: ROLES },
-  { href: "/customers", label: "Customers", roles: ROLES },
-  { href: "/vendors", label: "Vendors", roles: ["founder", "accountant", "store", "ca"] },
-  { href: "/items", label: "Items", roles: ROLES },
-  { href: "/tax-rates", label: "Tax rates", roles: ["founder", "accountant", "ca"] },
-  { href: "/import", label: "Import from Excel", roles: ["founder", "accountant"] },
-  { href: "/settings", label: "Company settings", roles: ["founder", "accountant", "ca"] },
-  { href: "/users", label: "Users", roles: ["founder"] },
-  { href: "/activity", label: "Activity log", roles: ["founder", "ca"] },
-  { href: "/account", label: "My account", roles: ROLES },
-] as const satisfies readonly { href: string; label: string; roles: readonly Role[] }[];
+  { href: "/", label: "Home", group: "", roles: ROLES },
+  { href: "/quotations", label: "Quotations", group: "Sales", roles: ["founder", "accountant", "sales", "ca"] },
+  { href: "/invoices", label: "Invoices", group: "Sales", roles: ["founder", "accountant", "sales", "ca"] },
+  { href: "/payments", label: "Payments", group: "Sales", roles: ["founder", "accountant", "sales", "ca"] },
+  { href: "/notes", label: "Credit and debit notes", group: "Sales", roles: ["founder", "accountant", "sales", "ca"] },
+  { href: "/challans", label: "Delivery challans", group: "Sales", roles: ROLES },
+  { href: "/customers", label: "Customers", group: "Records", roles: ROLES },
+  { href: "/vendors", label: "Vendors", group: "Records", roles: ["founder", "accountant", "store", "ca"] },
+  { href: "/items", label: "Items", group: "Records", roles: ROLES },
+  { href: "/stock", label: "Stock", group: "Records", roles: ROLES },
+  { href: "/tax-rates", label: "Tax rates", group: "Set-up", roles: ["founder", "accountant", "ca"] },
+  { href: "/import", label: "Import from Excel", group: "Set-up", roles: ["founder", "accountant"] },
+  { href: "/settings", label: "Company settings", group: "Set-up", roles: ["founder", "accountant", "ca"] },
+  { href: "/users", label: "Users", group: "Set-up", roles: ["founder"] },
+  { href: "/activity", label: "Activity log", group: "Set-up", roles: ["founder", "ca"] },
+  { href: "/account", label: "My account", group: "Set-up", roles: ROLES },
+] as const satisfies readonly { href: string; label: string; group: string; roles: readonly Role[] }[];
 
 export type ScreenPath = (typeof SCREENS)[number]["href"];
 
@@ -27,6 +33,8 @@ export const EDITORS = {
   items: ["founder", "accountant"],
   taxRates: ["founder", "accountant"],
   import: ["founder", "accountant"],
+  payments: ["founder", "accountant"],
+  stock: ["founder", "accountant", "store"],
   settings: ["founder"],
 } as const satisfies Record<string, readonly Role[]>;
 export const canEdit = (role: Role, what: keyof typeof EDITORS) => (EDITORS[what] as readonly Role[]).includes(role);

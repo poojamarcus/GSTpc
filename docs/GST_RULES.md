@@ -2,7 +2,7 @@
 
 Each rule shows where it was read and when. **Confirmed** means read at an official source. **Not confirmed** means the app uses it, but no official text could be opened from the build workspace. Your CA should check every "Not confirmed" row, and the questions at the end, before the first real invoice.
 
-All sources below were read on 27-12-2026.
+Sources were read on 27-12-2026. The sales document rules were read on 28-12-2026.
 
 ## Rates
 
@@ -24,7 +24,7 @@ The app never picks a rate for inverters, batteries, structures or electrical wo
 | Same state: CGST and SGST (or UTGST), half each. Different state, SEZ or export: IGST | **Not confirmed** at source | IGST Act, sections 7 and 8 |
 | Goods: place of supply is where delivery ends | **Not confirmed** at source | IGST Act, section 10(1) |
 | Services on a building or site: place of supply is the site | Confirmed | IGST Act, section 12(3), on the CBIC site |
-| Tax rounded to the nearest paisa for each line and each tax; invoice total rounded to the nearest rupee and shown as round-off | **Not confirmed** | Our reading of CGST Act, section 170 |
+| Tax rounded to the nearest paisa for each line and each tax; invoice total rounded to the nearest rupee and shown as round-off | Rounding to the nearest rupee, 50 paise up, confirmed. Applying it to the invoice total is our reading | [CGST Act 2017 as enacted](https://www.gstcouncil.gov.in/sites/default/files/2024-04/annexure-3_cgst-act_2017.pdf), section 170 |
 | A discount on the whole invoice, and freight, are spread over the lines by value | App design | Ask your CA if you charge freight separately |
 
 ## Documents and codes
@@ -38,6 +38,26 @@ The app never picks a rate for inverters, batteries, structures or electrical wo
 | Unit codes (UQC) | **Not confirmed** | Common codes only. To be checked against the official list before returns are built |
 | E-way bill validity: 1 day for each 200 km or part | **Not confirmed** | The official site refused the connection. To be confirmed before Phase 5 |
 
+## Sales documents (Phase 3)
+
+The texts below are official but old: later amendments were **not checked**. Your CA should confirm that nothing changed.
+
+| Rule | Status | Source |
+|---|---|---|
+| What an invoice must show, including the wording for SEZ and export | Confirmed as of 2021 | [CGST Rules, Part A, as of 01-06-2021](https://www.gstcouncil.gov.in/sites/default/files/2024-04/01062021-cgst-rules-2017-part-a-rules.pdf), Rule 46 |
+| One invoice-cum-bill of supply for an unregistered customer who buys taxable and exempt items | Confirmed as of 2021 | Same, Rule 46A |
+| Three copies for goods, two for services | Confirmed as of 2021 | Same, Rule 48 |
+| Bill of supply for exempt items | Confirmed as of 2021 | Same, Rule 49 |
+| Receipt voucher for an advance; if the place is not known, it is treated as inter-state | Confirmed as of 2021 | Same, Rule 50 |
+| Credit and debit notes must name the original invoice and its date | Confirmed as of 2021 | Same, Rule 53 |
+| Delivery challan: when it may be used, contents and three copies | Confirmed as of 2021 | Same, Rule 55 |
+| Service invoice within 30 days of the service | Confirmed as of 2021. The app does not enforce it | Same, Rule 47 |
+| Last date for a credit note that lowers your tax | **Not confirmed**. The date was amended after 2017. The app does not enforce it | [CGST Act 2017 as enacted](https://www.gstcouncil.gov.in/sites/default/files/2024-04/annexure-3_cgst-act_2017.pdf), section 34 |
+| No GST on an advance for goods, GST on an advance for services | **Not confirmed** | Commonly cited: Notification 66/2017-Central Tax |
+| Services not on a site: place of supply is the customer's state | **Not confirmed** at source | IGST Act, section 12(2) |
+
+The app does not make refund vouchers (Rule 51). If you return an advance, ask your CA for the document.
+
 ## Questions for your CA
 
 1. Which rate and SAC apply to your electrical supply-and-installation contracts?
@@ -47,3 +67,6 @@ The app never picks a rate for inverters, batteries, structures or electrical wo
 5. Is rounding each invoice to the nearest rupee acceptable, with round-off shown?
 6. Is your turnover for HSN and e-invoicing below 5 crore in every year since 2017-18?
 7. Do you file monthly or quarterly (QRMP)?
+8. Is GST due on advances you receive for services, for goods and for solar EPC contracts? The app offers all three and you choose.
+9. What is the last date for issuing a credit note, and when must the customer reverse their credit first?
+10. Please check one sample PDF of each document: invoice, bill of supply, credit note, debit note, delivery challan and receipt voucher.

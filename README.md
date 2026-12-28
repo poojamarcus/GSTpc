@@ -2,7 +2,7 @@
 
 Billing, purchases and GST compliance for Power Crest Energy Systems. See `PLAN.md` for scope and phases.
 
-**Status: Phase 2 (masters and tax engine).** Sign-in, two-step verification, roles, users, activity log, company settings, customers, vendors, items, dated tax rates, Excel import and the GST calculation module. No invoicing yet. GST rules and their sources are in `docs/GST_RULES.md`.
+**Status: Phase 3 (sales).** Everything from Phases 1 and 2, plus quotations, proforma invoices, invoices, bills of supply, delivery challans, credit and debit notes, payments with TDS, receipt vouchers, PDFs with a UPI payment code, and stock balances. Do not issue real invoices before Phase 8. GST rules and their sources are in `docs/GST_RULES.md`.
 
 ## Run it on your own computer
 You need [Node.js 22 or later](https://nodejs.org) and [Docker Desktop](https://www.docker.com/products/docker-desktop/), with Docker running.

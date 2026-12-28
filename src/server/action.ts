@@ -26,6 +26,7 @@ const CONSTRAINTS: Record<string, [string, string]> = {
   items_code_key: ["code", "Another item already has this code."],
   gstin_registrations_gstin_key: ["gstin", "This GSTIN has already been added."],
   number_series_prefix: ["prefix", "Another document type already uses this prefix. Each needs its own."],
+  one_invoice_per_challan: ["", "An invoice, or a draft of one, already exists for this challan."],
   no_overlap: ["effectiveFrom", "A rate already covers this date."],
 };
 
@@ -34,7 +35,7 @@ export function explain(e: unknown): ActionResult<never> {
   if (err.code === "P0001") return fail(err.message); // written for people, raised by our own database rules
   if (err.code === "42501") return fail("Your role does not allow this.");
   const known = CONSTRAINTS[err.constraint_name ?? ""];
-  if (known) return failField(...known);
+  if (known) return known[0] ? failField(...known) : fail(known[1]);
   console.error("Action failed", { code: err.code, constraint: err.constraint_name, name: (e as Error).name });
   return fail("Something went wrong and nothing was saved. Please try again.");
 }

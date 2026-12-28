@@ -33,7 +33,7 @@ export const HELP: Record<ImportKind, string[]> = {
     "Installation SAC: only for solar epc.",
     "Unit: a 3-letter GST code such as NOS, SET, MTR or KGS.",
     "Tax rate: the exact name from the Tax rates screen.",
-    "Track stock and Track serial numbers: yes or no. Opening stock is entered later, on the Stock screen.",
+    "Track stock and Track serial numbers: yes or no. Opening stock is entered afterwards, on the Stock screen.",
   ],
 };
 

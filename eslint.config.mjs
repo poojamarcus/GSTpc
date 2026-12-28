@@ -7,7 +7,7 @@ const eslintConfig = defineConfig([
   ...nextTs,
   {
     // Money is calculated only with exact decimals, never with JavaScript numbers.
-    files: ["src/lib/tax/calculate.ts", "src/lib/tax/money.ts"],
+    files: ["src/lib/tax/calculate.ts", "src/lib/tax/money.ts", "src/lib/tax/advance.ts"],
     rules: {
       "no-restricted-globals": ["error", ...["Number", "Math", "parseFloat", "parseInt"].map((name) => ({ name, message: "Use D from money.ts." }))],
       "no-restricted-syntax": ["error",

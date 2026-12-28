@@ -14,7 +14,7 @@ export const companySchema = z.object({
   cin: optional(z.string().trim().toUpperCase().pipe(z.string().regex(/^[A-Z0-9]{21}$/, "A CIN has 21 letters and digits."))),
   email, phone,
   turnoverBand: z.enum(["upto_5cr", "5_to_10cr", "above_10cr"], "Choose the turnover."),
-  upiId: optional(z.string().trim().regex(/^[A-Za-z0-9._-]{2,256}@[A-Za-z0-9.-]{2,64}$/, "A UPI ID looks like name@bank.")),
+  upiId: optional(z.string().trim().regex(/^[A-Za-z0-9._-]{2,255}@[A-Za-z0-9.-]{2,64}$/, "A UPI ID looks like name@bank.")),
   invoiceTerms: text(2000),
 });
 export const gstinSchema = z.object({

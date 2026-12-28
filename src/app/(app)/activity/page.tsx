@@ -10,7 +10,9 @@ const PAGE = 50;
 const VERB: Record<string, string> = { INSERT: "added", UPDATE: "changed", DELETE: "deleted" };
 const THING: Record<string, string> = { profiles: "user", settings: "setting", roles: "role",
   company: "company details", gstin_registrations: "GSTIN", company_bank_accounts: "bank account", number_series: "document numbering", document_types: "document type",
-  customers: "customer", vendors: "vendor", addresses: "address", contacts: "contact", items: "item", tax_categories: "tax rate name", tax_rates: "tax rate", units: "unit" };
+  customers: "customer", vendors: "vendor", addresses: "address", contacts: "contact", items: "item", tax_categories: "tax rate name", tax_rates: "tax rate", units: "unit",
+  quotations: "quotation", invoices: "invoice", delivery_challans: "delivery challan", credit_debit_notes: "credit or debit note", payments_received: "payment",
+  payment_allocations: "payment used on an invoice", stock_movements: "stock entry", serial_numbers: "serial number" };
 function show(v: unknown) {
   if (v === null || v === undefined || v === "") return "(empty)";
   if (typeof v === "object") return JSON.stringify(v);
@@ -46,7 +48,7 @@ export default async function Activity({ searchParams }: PageProps<"/activity">)
         {entries.map((e) => (
           <li key={e.id} className="p-4">
             <p><span className="font-medium">{e.actor_email}</span> {VERB[e.action]} <span className="font-medium">{THING[e.table_name] ?? e.table_name.replaceAll("_", " ")}</span>{" "}
-              <span className="break-all text-muted">{show(e.new_values?.full_name ?? e.new_values?.name ?? e.row_id)}</span></p>
+              <span className="break-all text-muted">{show(e.new_values?.full_name ?? e.new_values?.name ?? e.new_values?.number ?? e.row_id)}</span></p>
             {e.action === "UPDATE" && (
               <ul className="mt-1 text-sm">
                 {e.changed_fields.map((f) => <li key={f} className="break-all"><span className="text-muted">{f.replaceAll("_", " ")}:</span> {show(e.old_values?.[f])} → {show(e.new_values?.[f])}</li>)}

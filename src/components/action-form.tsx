@@ -6,11 +6,12 @@ import { Message } from "./ui/message";
 
 /** A form that shows progress, errors beside fields, and the result.
  *  Entries stay in place after an error; they are cleared only after success. */
-export function ActionForm<T>({ action, submit, busy, children, className = "space-y-4", keep = false, result }: {
+export function ActionForm<T>({ action, submit, busy, children, className = "space-y-4", keep = false, variant = "primary", result }: {
   action: (prev: ActionResult<T> | null, form: FormData) => Promise<ActionResult<T>>;
   submit: string;
   busy: string;
   className?: string;
+  variant?: "primary" | "secondary" | "danger";
   /** Keep the entries after saving, for settings. */
   keep?: boolean;
   children?: (fields: Record<string, string>) => ReactNode;
@@ -26,7 +27,7 @@ export function ActionForm<T>({ action, submit, busy, children, className = "spa
       {state && !state.ok && <Message tone="error">{state.error}</Message>}
       {state?.ok && state.message && <Message tone="ok">{state.message}</Message>}
       {children?.(state && !state.ok ? (state.fields ?? {}) : {})}
-      <Button type="submit" disabled={pending} className="w-full">{pending ? busy : submit}</Button>
+      <Button type="submit" variant={variant} disabled={pending} className="w-full">{pending ? busy : submit}</Button>
       {state?.ok && state.data !== undefined && result?.(state.data)}
     </form>
   );

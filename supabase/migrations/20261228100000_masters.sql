@@ -37,7 +37,7 @@ create table public.company (
   cin text check (cin ~ '^[A-Z0-9]{21}$'),
   email text, phone text,
   turnover_band text check (turnover_band in ('upto_5cr', '5_to_10cr', 'above_10cr')),
-  upi_id text check (upi_id ~ '^[A-Za-z0-9._-]{2,256}@[A-Za-z0-9.-]{2,64}$'),
+  upi_id text check (upi_id ~ '^[A-Za-z0-9._-]{2,255}@[A-Za-z0-9.-]{2,64}$'),
   invoice_terms text not null default '',
   logo_path text, signature_path text,
   created_at timestamptz not null default now(), created_by uuid,

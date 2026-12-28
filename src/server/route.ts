@@ -10,3 +10,5 @@ export async function routeSession(roles: readonly Role[]): Promise<Session | nu
 export const notFound = () => new Response("Not found", { status: 404 });
 export const xlsx = (body: Buffer, name: string) => new Response(new Uint8Array(body), {
   headers: { "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Content-Disposition": `attachment; filename="${name}"` } });
+export const pdf = (body: Buffer, name: string) => new Response(new Uint8Array(body), {
+  headers: { "Content-Type": "application/pdf", "Content-Disposition": `inline; filename="${name.replace(/[^\w.-]+/g, "-")}"` } });

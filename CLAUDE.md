@@ -19,6 +19,8 @@ Next.js 16 App Router, TypeScript 6 (7 is not supported by typescript-eslint yet
 ## Conventions
 - Writes: server action -> `protectedAction(roles, zodSchema, run)` -> `session.db(sql => ...)`. Never query outside `session.db`.
 - Long forms use `RecordForm` with the shared schemas in `src/lib/schemas` and `protectedCall`; short ones use `ActionForm`. Master screens live in `src/features`.
+- Sales documents: `src/lib/sales/compute.ts` works out totals for both browser and server; `src/server/sales/documents.ts` saves; only `app.issue_document` gives a number, and it checks every total again. Payments and stock change only through `app.*` functions.
+- PDFs: `src/server/pdf`, drawn from the snapshot saved at issue. Place fixed footers from the top of the page, not the bottom.
 - Excel goes only through `src/server/excel.ts`.
 - Pages start with `requireScreen(path)`. Add screens to `src/lib/roles.ts`.
 - Raise user-facing database errors with `errcode = 'P0001'`; the text is shown as is.

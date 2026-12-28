@@ -1,63 +1,17 @@
-import { createClient } from "@supabase/supabase-js";
-import { expect, test, type BrowserContext, type Page, type Request } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import ExcelJS from "exceljs";
-import { readFileSync } from "node:fs";
-import { TOTP } from "otpauth";
-import postgres from "postgres";
-import { gstinCheckDigit } from "../../src/lib/tax/gstin";
+import { admin, gstin, people, replay } from "./helpers";
 
-const admin = postgres("postgres://postgres:postgres@127.0.0.1:54322/postgres", { max: 2 });
-const env = Object.fromEntries(readFileSync(".env.local", "utf8").split("\n").filter(Boolean).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1).replace(/^"|"$/g, "")]));
-const PASSWORD = "Bright7Turbine9Hill";
-const stamp = Date.now();
-/** Made-up but well-formed. */
-const gstin = (state: string, letters: string) => { const b = `${state}${letters}1234K1Z`; return b + gstinCheckDigit(b); };
 const OWN = gstin("33", "TESTA");
 const errors: string[] = [];
 let founder: Page;
 let sales: Page;
 const contexts: BrowserContext[] = [];
 
-async function person(page: Page, role: string) {
-  const email = `m-${role}-${stamp}@example.com`;
-  const auth = createClient(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
-  const { data, error } = await auth.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
-  if (error) throw error;
-  await admin`insert into profiles (id, email, full_name, role_code, password_set_at) values (${data.user.id}, ${email}, ${`Test ${role}`}, ${role}, now())`;
-  await page.goto("/sign-in");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  if (role === "founder") {
-    await page.getByRole("button", { name: /show the QR code/ }).click();
-    const secret = (await page.getByTestId("totp-secret").textContent())!;
-    await page.getByLabel("6-digit code from the app").fill(new TOTP({ secret }).generate());
-    await page.getByRole("button", { name: "Finish" }).click();
-  }
-  await expect(page.getByRole("heading", { name: `Hello, Test ${role}` })).toBeVisible();
-}
-
 test.describe.configure({ mode: "serial" });
-test.beforeAll(async ({ browser }) => {
-  for (const role of ["founder", "sales"]) {
-    const c = await browser.newContext({ baseURL: "http://127.0.0.1:3100" });
-    contexts.push(c);
-    const p = await c.newPage();
-    p.on("console", (m) => m.type() === "error" && errors.push(m.text()));
-    p.on("pageerror", (e) => errors.push(e.message));
-    await person(p, role);
-    if (role === "founder") founder = p; else sales = p;
-  }
-});
-test.afterAll(async () => { await Promise.all(contexts.map((c) => c.close())); await admin.end(); });
+test.beforeAll(async ({ browser }) => { ({ founder, sales } = await people(browser, ["founder", "sales"], errors, contexts)); });
+test.afterAll(async () => { await Promise.all(contexts.map((c) => c.close())); });
 
-/** Someone else's request, sent with this person's session. */
-async function replay(r: Request, page: Page) {
-  const h = await r.allHeaders();
-  const res = await page.context().request.post(new URL(r.url()).pathname, {
-    headers: { "next-action": h["next-action"], "content-type": h["content-type"], accept: "text/x-component", origin: "http://127.0.0.1:3100" }, data: r.postDataBuffer()! });
-  return res.text();
-}
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 
 test("company settings: GSTIN, numbering, bank, logo", async () => {
