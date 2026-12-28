@@ -1,9 +1,10 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Check, Field, inputClass, Options } from "@/components/ui/field";
 import { Message } from "@/components/ui/message";
 import { Card } from "@/components/ui/page";
+import { useAutosave, useDraft } from "@/components/use-draft";
 import { computeDraft, supplyOf } from "@/lib/sales/compute";
 import { CHALLAN_PURPOSES, DOCS, NOTE_REASONS, type SaleCategory, type SaleCustomer, type SaleGstin, type SaleItem } from "@/lib/sales/types";
 import { draftSchema, emptyLine, type DraftValues, type LineValues } from "@/lib/schemas/sales";
@@ -16,15 +17,10 @@ const placeName = (c: string) => (c === OUTSIDE_INDIA ? "Outside India" : `${STA
 const addDays = (date: string, days: number) => { const t = Date.parse(`${date}T00:00:00Z`); return Number.isNaN(t) ? "" : new Date(t + days * 86_400_000).toISOString().slice(0, 10); };
 
 export function DraftEditor({ initial, data, warning }: { initial: DraftValues; data: EditorData; warning?: string }) {
-  const [v, setV] = useState(initial);
-  const [saved, setSaved] = useState(initial);
-  const [status, setStatus] = useState<{ tone: "ok" | "error" | "info"; text: string } | null>(null);
-  const [server, setServer] = useState<Record<string, string>>({});
-  const [showAll, setShowAll] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const saveKey = useRef({ id: initial.id, version: initial.version });
   const savedType = useRef(initial.type); // the server turns an invoice with only exempt items into a bill of supply
-  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const draft = useDraft({ initial, send: saveDraft, path: (id) => `/${DOCS[initial.type].section}/${id}`, onSaved: (r) => { savedType.current = r.type; } });
+  const { v, set, save, dirty, busy, setBusy, status, setStatus, server, key: saveKey, leave: go } = draft;
+  const [showAll, setShowAll] = useState(false);
 
   const doc = DOCS[v.type];
   const isNote = doc.table === "credit_debit_notes";
@@ -34,7 +30,6 @@ export function DraftEditor({ initial, data, warning }: { initial: DraftValues; 
   const maps = useMemo(() => ({ items: new Map(data.items.map((i) => [i.id, i])), categories: new Map(data.categories.map((c) => [c.id, c])) }), [data]);
   const customer = data.customers.find((c) => c.id === v.customerId);
   const gstin = data.gstins.find((g) => g.id === v.gstinId);
-  const dirty = v !== saved;
 
   const { problems, computed } = useMemo(() => {
     const parsed = draftSchema.safeParse(v);
@@ -47,41 +42,11 @@ export function DraftEditor({ initial, data, warning }: { initial: DraftValues; 
   const err = (k: string) => (showAll ? problems[k] : undefined) ?? server[k];
   const r = computed?.result;
 
-  const set = (change: Partial<DraftValues>) => { setServer({}); setV((o) => ({ ...o, ...change })); };
   const setLine = (i: number, change: Partial<LineValues>) => set({ lines: v.lines.map((l, n) => (n === i ? { ...l, ...change } : l)) });
   const bind = (k: keyof DraftValues) => ({ name: k, value: v[k] as string, error: err(k), onChange: (e: React.ChangeEvent<HTMLInputElement>) => set({ [k]: e.target.value }) });
 
-  // One save at a time, in order, so an autosave can never overtake a click.
-  const save = (values: DraftValues): Promise<boolean> => {
-    const run = async () => {
-      const res = await saveDraft({ ...values, ...saveKey.current }).catch(() => ({ ok: false as const, error: "No connection. Keep this page open; your entries are still here.", fields: undefined }));
-      if (!res.ok) { setServer(res.fields ?? {}); setStatus({ tone: "error", text: res.error }); return false; }
-      const first = !saveKey.current.id;
-      saveKey.current = { id: res.data!.id, version: res.data!.version };
-      savedType.current = res.data!.type;
-      setSaved(values);
-      setStatus({ tone: "ok", text: `Draft saved at ${new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" }).format(new Date())}` });
-      if (first) window.history.replaceState(null, "", `/${doc.section}/${res.data!.id}`);
-      return true;
-    };
-    const next = queue.current.then(run);
-    queue.current = next;
-    return next;
-  };
-  useEffect(() => {
-    if (!dirty || !valid || busy) return;
-    const t = setTimeout(() => void save(v), 2000);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- save only uses refs and setters
-  }, [v, dirty, valid, busy]);
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  useAutosave({ v, dirty, busy, save: () => save(v) }, valid);
 
-  const go = (path: string) => { setSaved(v); setTimeout(() => window.location.assign(path), 0); };
   const refuse = () => { setShowAll(true); setStatus({ tone: "error", text: problems.lines ?? "Please correct the highlighted fields." }); };
   const saveNow = async () => { if (!valid) return refuse(); setBusy(true); await save(v); setBusy(false); };
   const issue = async () => {
@@ -98,7 +63,7 @@ export function DraftEditor({ initial, data, warning }: { initial: DraftValues; 
   const discard = async () => {
     if (!window.confirm("Discard this draft? It cannot be brought back.")) return;
     setBusy(true);
-    await queue.current;
+    await draft.settled();
     if (saveKey.current.id) {
       const res = await discardDraft({ type: v.type, id: saveKey.current.id });
       if (!res.ok) { setStatus({ tone: "error", text: res.error }); setBusy(false); return; }

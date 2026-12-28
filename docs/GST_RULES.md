@@ -58,6 +58,23 @@ The texts below are official but old: later amendments were **not checked**. You
 
 The app does not make refund vouchers (Rule 51). If you return an advance, ask your CA for the document.
 
+## Purchases (Phase 4)
+
+| Rule | Status | Source |
+|---|---|---|
+| Micro and small vendors must be paid by the date agreed in writing, never later than 45 days after you accept the goods or work; within 15 days if nothing is agreed in writing. Medium vendors are not covered | **Not confirmed** at source. Two guides agree | MSMED Act 2006, section 15, read through [TaxGuru's guide](https://taxguru.in/income-tax/msme-45-day-payment-rule-suppliers-guide-recovering-overdue-dues.html) |
+| A late payment to a micro or small vendor counts as an income tax expense only in the year it is paid | **Not confirmed** at source | [TaxGuru on the Finance Ministry's reply](https://taxguru.in/income-tax/finance-ministry-clarifies-section-43bh-45-day-msme-payment-rule.html). The section was renumbered in the Income-tax Act 2025 |
+| Pay a vendor within 180 days of the bill date, or return the input credit until you pay | Confirmed as enacted in 2017. Later amendments were not checked | [CGST Act 2017 as enacted](https://www.gstcouncil.gov.in/sites/default/files/2024-04/annexure-3_cgst-act_2017.pdf), section 16(2) |
+| Credit is usually blocked on most cars, food, club fees, health and life insurance, building work, personal use, and lost or gifted goods | Confirmed as enacted in 2017. Later amendments were not checked | Same, section 17(5) |
+| Last date to claim credit for a bill | **Not confirmed**. The date was amended after 2017. The app does not enforce it | Same, section 16(4) |
+| CGST and SGST of another state cannot be claimed. Unregistered and composition vendors cannot charge GST | Our reading of the Act. **Not confirmed** | The app refuses both |
+
+- The days (15, 45 and 180) are dated rows on the Company settings screen. A change in law is added with its start date, and older bills keep the old limit.
+- The app counts the MSME limit from "Goods or work accepted on", which you type.
+- The app never decides whether credit may be claimed. You choose for each line: claim, blocked, after reverse charge, or not decided yet.
+- Vendor GST may differ from the app's calculation by up to Rs 1, because programs round differently. This tolerance is our choice.
+- With reverse charge you may have to make your own invoice and payment voucher (section 31(3)(f) and (g)). **The app does not make these.**
+
 ## Questions for your CA
 
 1. Which rate and SAC apply to your electrical supply-and-installation contracts?
@@ -70,3 +87,7 @@ The app does not make refund vouchers (Rule 51). If you return an advance, ask y
 8. Is GST due on advances you receive for services, for goods and for solar EPC contracts? The app offers all three and you choose.
 9. What is the last date for issuing a credit note, and when must the customer reverse their credit first?
 10. Please check one sample PDF of each document: invoice, bill of supply, credit note, debit note, delivery challan and receipt voucher.
+11. Do you buy anything under reverse charge (for example transport, legal fees or rent)? If so, who makes the self-invoice?
+12. Which of your usual purchases have blocked credit?
+13. Are the 15 and 45 day limits right for your vendors, and from which day do they count?
+14. When a vendor's credit note arrives, does the 180-day rule apply only to the rest of the bill?

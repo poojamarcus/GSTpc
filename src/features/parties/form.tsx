@@ -29,6 +29,7 @@ function Main({ kind }: { kind: PartyKind }) {
   const f = useBind();
   const { setValue, getValues } = useFormContext<PartyValues>();
   const registration = useWatch({ name: "registration" });
+  const msme = useWatch({ name: "msmeStatus" });
   const needsGstin = ["registered", "sez", "composition"].includes(registration);
   const gstin = f("gstin");
   return (
@@ -52,6 +53,8 @@ function Main({ kind }: { kind: PartyKind }) {
         {kind === "vendors" && <>
           <Field label="MSME status" {...f("msmeStatus")} hint="Used to warn you before the legal payment limit."><Options of={MSME} /></Field>
           <Field label="Udyam number" {...f("udyamNumber")} autoComplete="off" />
+          {(msme === "micro" || msme === "small") && <div className="md:col-span-2"><Check label="We have a written agreement on the credit period" {...f("msmeAgreement")} />
+            <p className="text-sm text-muted">Without one, the law gives you only 15 days to pay a micro or small vendor.</p></div>}
         </>}
         <Field label={kind === "customers" ? "Opening balance they owe (Rs)" : "Opening balance we owe (Rs)"} {...f("openingBalance")} inputMode="decimal" hint="What was unpaid before you started using this app." />
         <Field label="Opening balance date" type="date" {...f("openingDate")} />

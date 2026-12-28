@@ -17,7 +17,7 @@ export async function proxy(request: NextRequest) {
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'self'",
-    "frame-ancestors 'none'",
+    `frame-ancestors ${request.nextUrl.pathname.startsWith("/files/attachments/") ? "'self'" : "'none'"}`,
   ].join("; ");
 
   const build = () => {

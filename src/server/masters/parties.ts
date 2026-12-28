@@ -11,7 +11,7 @@ export async function saveParty(sql: Sql, kind: PartyKind, p: CustomerInput | Ve
     name: p.name, registration: p.registration, gstin: p.gstin || null, pan: p.gstin ? panOfGstin(p.gstin) : (p.pan as string | null),
     credit_days: p.creditDays, opening_balance: p.openingBalance, opening_date: p.openingDate as string | null, notes: p.notes, is_active: p.isActive,
   };
-  if ("msmeStatus" in p) Object.assign(row, { msme_status: p.msmeStatus, udyam_number: p.udyamNumber });
+  if ("msmeStatus" in p) Object.assign(row, { msme_status: p.msmeStatus, msme_agreement: p.msmeAgreement, udyam_number: p.udyamNumber });
 
   const id = p.id as string | null;
   const [saved] = id
@@ -48,7 +48,7 @@ export async function loadParty(sql: Sql, kind: PartyKind, id: string): Promise<
   return {
     id: p.id, version: p.version, name: p.name, registration: p.registration, gstin: p.gstin ?? "", pan: p.pan ?? "", creditDays: String(p.credit_days),
     openingBalance: p.opening_balance, openingDate: p.opening_date ?? "", notes: p.notes, isActive: p.is_active,
-    msmeStatus: p.msme_status ?? "not_msme", udyamNumber: p.udyam_number ?? "",
+    msmeStatus: p.msme_status ?? "not_msme", msmeAgreement: p.msme_agreement ?? false, udyamNumber: p.udyam_number ?? "",
     addresses: addresses.map((a) => ({ id: a.id, kind: a.kind, label: a.label, line1: a.line1, line2: a.line2, city: a.city, stateCode: a.state_code, pincode: a.pincode, country: a.country })),
     contacts: contacts.map((c) => ({ id: c.id, name: c.name, phone: c.phone, email: c.email })),
   };

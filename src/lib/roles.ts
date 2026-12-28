@@ -9,6 +9,13 @@ export const SCREENS = [
   { href: "/payments", label: "Payments", group: "Sales", roles: ["founder", "accountant", "sales", "ca"] },
   { href: "/notes", label: "Credit and debit notes", group: "Sales", roles: ["founder", "accountant", "sales", "ca"] },
   { href: "/challans", label: "Delivery challans", group: "Sales", roles: ROLES },
+  { href: "/orders", label: "Purchase orders", group: "Purchases", roles: ["founder", "accountant", "store", "ca"] },
+  { href: "/receipts", label: "Goods receipts", group: "Purchases", roles: ["founder", "accountant", "store", "ca"] },
+  { href: "/bill-inbox", label: "Bills to enter", group: "Purchases", roles: ["founder", "accountant", "store"] },
+  { href: "/bills", label: "Vendor bills", group: "Purchases", roles: ["founder", "accountant", "ca"] },
+  { href: "/payables", label: "What we owe", group: "Purchases", roles: ["founder", "accountant", "ca"] },
+  { href: "/vendor-payments", label: "Vendor payments", group: "Purchases", roles: ["founder", "accountant", "ca"] },
+  { href: "/expenses", label: "Expenses", group: "Purchases", roles: ["founder", "accountant", "ca"] },
   { href: "/customers", label: "Customers", group: "Records", roles: ROLES },
   { href: "/vendors", label: "Vendors", group: "Records", roles: ["founder", "accountant", "store", "ca"] },
   { href: "/items", label: "Items", group: "Records", roles: ROLES },
@@ -35,6 +42,8 @@ export const EDITORS = {
   import: ["founder", "accountant"],
   payments: ["founder", "accountant"],
   stock: ["founder", "accountant", "store"],
+  purchases: ["founder", "accountant"],
+  receipts: ["founder", "accountant", "store"],
   settings: ["founder"],
 } as const satisfies Record<string, readonly Role[]>;
 export const canEdit = (role: Role, what: keyof typeof EDITORS) => (EDITORS[what] as readonly Role[]).includes(role);

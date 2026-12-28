@@ -65,6 +65,7 @@ export const customerSchema = base.extend({ registration: z.enum(["registered", 
 export const vendorSchema = base.extend({
   registration: z.enum(["registered", "unregistered", "composition", "overseas"], "Choose a type."),
   msmeStatus: z.enum(["not_msme", "micro", "small", "medium"]),
+  msmeAgreement: z.boolean().default(false),
   udyamNumber: optional(z.string().trim().toUpperCase().pipe(z.string().regex(/^UDYAM-[A-Z]{2}-\d{2}-\d{7}$/, "It looks like UDYAM-TN-01-0123456."))),
 }).superRefine((p, ctx) => {
   rules(p, ctx);
@@ -76,11 +77,11 @@ export type VendorInput = z.output<typeof vendorSchema>;
 export type AddressValues = { id: string; kind: "billing" | "shipping"; label: string; line1: string; line2: string; city: string; stateCode: string; pincode: string; country: string };
 export type PartyValues = {
   id: string; version: string; name: string; registration: string; gstin: string; pan: string; creditDays: string;
-  openingBalance: string; openingDate: string; notes: string; isActive: boolean; msmeStatus: string; udyamNumber: string;
+  openingBalance: string; openingDate: string; notes: string; isActive: boolean; msmeStatus: string; msmeAgreement: boolean; udyamNumber: string;
   addresses: AddressValues[]; contacts: { id: string; name: string; phone: string; email: string }[];
 };
 export const emptyAddress = (kind: "billing" | "shipping"): AddressValues => ({ id: "", kind, label: "", line1: "", line2: "", city: "", stateCode: "", pincode: "", country: "India" });
 export const emptyParty = (): PartyValues => ({
   id: "", version: "", name: "", registration: "registered", gstin: "", pan: "", creditDays: "0", openingBalance: "0", openingDate: "",
-  notes: "", isActive: true, msmeStatus: "not_msme", udyamNumber: "", addresses: [emptyAddress("billing")], contacts: [],
+  notes: "", isActive: true, msmeStatus: "not_msme", msmeAgreement: false, udyamNumber: "", addresses: [emptyAddress("billing")], contacts: [],
 });

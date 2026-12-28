@@ -1,6 +1,9 @@
 import { Card, PageHead } from "@/components/ui/page";
 import { canEdit } from "@/lib/roles";
 import { BUSINESS_TYPES, TURNOVER } from "@/lib/schemas/company";
+import { LimitForm } from "@/features/purchases/controls";
+import { LIMITS } from "@/lib/purchases/types";
+import { todayInIndia } from "@/lib/tax/dates";
 import { STATES } from "@/lib/tax/states";
 import { requireScreen } from "@/server/session";
 import { BankForm, CompanyForm, GstinForm, ImageForm, SeriesForm } from "./controls";
@@ -10,12 +13,13 @@ export const metadata = { title: "Company settings" };
 export default async function Settings() {
   const s = await requireScreen("/settings");
   const editor = canEdit(s.role, "settings");
-  const [[c], gstins, banks, series] = await s.db(async (sql) => {
+  const [[c], gstins, banks, series, limits] = await s.db(async (sql) => {
     if (editor) await sql`select app.prepare_series()`;
     return [
       await sql`select * from company`, await sql`select * from gstin_registrations where is_active order by created_at`, await sql`select * from app.masked_bank_accounts()`,
       await sql`select n.id, n.prefix, n.digits, n.next_number, n.used, n.financial_year, t.name, g.gstin from number_series n join document_types t on t.code = n.document_type
         join gstin_registrations g on g.id = n.gstin_id where n.financial_year = app.financial_year(app.today()) order by g.created_at, t.sort_order`,
+      await sql`select * from compliance_limits where effective_to is null order by code desc`,
     ] as const;
   });
   const facts: [string, string | null][] = [
@@ -64,6 +68,9 @@ export default async function Settings() {
             </ul>
           </>}
         </Card>
+        {limits.length > 0 && <Card title="Legal limits for paying vendors"><ul className="divide-y divide-line">{limits.map((l) => <li key={l.id} className="py-3">
+          <div className="flex justify-between gap-4"><span>{LIMITS[l.code as keyof typeof LIMITS]}</span><span className="font-semibold whitespace-nowrap">{l.days} days</span></div>
+          {editor && <LimitForm code={l.code} days={l.days} from={todayInIndia()} source={l.source} />}</li>)}</ul></Card>}
       </div>
     </>
   );
