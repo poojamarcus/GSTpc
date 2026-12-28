@@ -27,6 +27,8 @@ Open every account with a **company** email address and a company card, turn on 
 The code is at [poojamarcus/GSTpc](https://github.com/poojamarcus/GSTpc). The checks run there by themselves at every change. The repository is **public**, by the founder's choice: never put real data, passwords or keys in it. It can be made private under Settings, Danger Zone.
 
 ### 2. Two databases (You approve, Tech does it)
+Progress on 28-12-2026: `power-crest-staging` exists in Mumbai on the free plan and has all its tables (items 2 and 3). Items 4 to 7 are open for it. `power-crest-production` has not been created.
+
 1. You: sign up at supabase.com, create an organisation for the company, and choose the **Pro** plan.
 2. Create two projects in the region **Mumbai (ap-south-1)**: `power-crest-staging` and `power-crest-production`. Save each database password in your password manager.
 3. For each project, press **Connect** and take the *Session pooler* address (user `postgres.PROJECTREF`, port 5432). Save it in GitHub under Settings, Secrets and variables, Actions: `STAGING_DATABASE_URL` for staging, `ADMIN_DATABASE_URL` for production. Then create the tables under Actions, **Database**, Run workflow. `supabase/seed.sql` must **never** be run there. The same from a computer:
