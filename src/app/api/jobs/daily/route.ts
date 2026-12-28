@@ -1,13 +1,14 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { env } from "@/lib/env";
-import { pool } from "@/server/db";
+import { daily } from "@/server/jobs";
 
 const hash = (s: string) => createHash("sha256").update(s).digest();
 
-/** Called once a day by the scheduler, with the shared secret. Running it twice sends nothing twice. */
+/** Once a day. On Vercel, vercel.json makes this function private: only Vercel's scheduler reaches it, and it sends no password.
+ *  Anywhere else the caller must know CRON_SECRET. */
 export async function POST(request: Request) {
   const secret = env().CRON_SECRET;
-  if (!secret || !timingSafeEqual(hash(request.headers.get("authorization") ?? ""), hash(`Bearer ${secret}`))) return new Response("Not found", { status: 404 });
-  const [r] = await pool()`select app.send_filing_reminders() as sent, app.send_stock_alerts() as stock`;
-  return Response.json({ sent: r.sent, stock: r.stock });
+  const known = !!secret && timingSafeEqual(hash(request.headers.get("authorization") ?? ""), hash(`Bearer ${secret}`));
+  if (process.env.VERCEL !== "1" && !known) return new Response("Not found", { status: 404 });
+  return Response.json(await daily());
 }

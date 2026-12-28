@@ -15,7 +15,8 @@
     "db:reset": "supabase db reset",
     "env:local": "node scripts/local-env.mjs",
     "founder": "node --env-file=.env.local scripts/founder.mjs",
-    "check:bundle": "node scripts/check-bundle.mjs"
+    "check:bundle": "node scripts/check-bundle.mjs",
+    "backup": "node --env-file-if-exists=.env.local scripts/backup.mjs"
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans": "^6.0.1",
@@ -28,6 +29,7 @@
     "exceljs": "^4.4.0",
     "lucide-react": "^1.96.0",
     "next": "16.5.3",
+    "nodemailer": "^11.4.1",
     "postgres": "^4.4.0",
     "qrcode": "^1.5.4",
     "react": "19.3.1",
@@ -40,11 +42,13 @@
     "@playwright/test": "1.63.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^22.20.8",
+    "@types/nodemailer": "^8.0.2",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
+    "jsqr": "^1.4.0",
     "otpauth": "^9.6.0",
     "supabase": "^3.8.0",
     "tailwindcss": "4.3.3",

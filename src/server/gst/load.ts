@@ -52,8 +52,8 @@ export async function loadGstr1Input(sql: Sql, p: Period, kind: "gstr1" | "iff")
   return {
     kind, gstin: p.gstin, state: p.state, start: p.start, end: p.end, docs: await loadSales(sql, p), advances: kind === "iff" ? [] : await loadAdvances(sql, p), drafts: d.n,
     numbers: [...(await sql<Gstr1Input["numbers"]>`
-      select document_type as type, number, status = 'cancelled' as cancelled from invoices where gstin_id = ${p.gstinId} and number is not null and document_date between ${p.start} and ${p.end}
-      union all select document_type, number, status = 'cancelled' from credit_debit_notes where gstin_id = ${p.gstinId} and number is not null and document_date between ${p.start} and ${p.end}
+      select document_type as type, number, status = 'cancelled' as cancelled from invoices where gstin_id = ${p.gstinId} and number is not null and not withdrawn and document_date between ${p.start} and ${p.end}
+      union all select document_type, number, status = 'cancelled' from credit_debit_notes where gstin_id = ${p.gstinId} and number is not null and not withdrawn and document_date between ${p.start} and ${p.end}
       union all select 'challan_' || purpose, number, status = 'cancelled' from delivery_challans where gstin_id = ${p.gstinId} and number is not null and document_date between ${p.start} and ${p.end}
       union all select 'receipt_voucher', voucher_number, status = 'cancelled' from payments_received where gstin_id = ${p.gstinId} and voucher_number is not null and received_on between ${p.start} and ${p.end}`)],
     iffMonths: kind === "iff" ? [] : (await sql`select period_start from gst_filings where gstin_id = ${p.gstinId} and return_type = 'iff' and status = 'filed' and period_start between ${p.start} and ${p.end}`).map((r) => r.period_start.slice(0, 7)),

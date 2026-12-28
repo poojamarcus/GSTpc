@@ -381,6 +381,7 @@ export async function BillPage({ params, searchParams }: { params: Id; searchPar
     <>
       <PageHead title={checking ? `Check ${name} ${b.bill_number}` : b.bill_number} intro={checking ? undefined : PURCHASES[b.document_type as "bill" | "credit_note"].title} />
       {p.approved && approved && <Saved text="Approved." />}
+      {b.import_id && <div className="mb-4"><Message tone="info">From your old records. It counts in returns, reports and balances.</Message></div>}
       {checking && differs && <div className="mb-4"><Message tone="error">This bill does not match the order or the goods received. See the comparison below.</Message></div>}
       {law && <div className="mb-4"><Message tone="error">Micro or small vendor: {law.text} ({dmy(b.msme_date)}). Interest may be due after it, and the cost may not count for income tax until you pay.</Message></div>}
       {creditLeft !== null && creditLeft <= 30 && <div className="mb-4"><Message tone="error">Pay by {dmy(b.credit_date)}. If a bill is unpaid after that, the GST credit you claimed on it must be returned until you pay.</Message></div>}

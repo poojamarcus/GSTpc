@@ -140,6 +140,15 @@ These are the app's own methods, not GST rules.
 | Stock value | First in, first out from approved bills, without GST that can be claimed. The rest at the item's purchase price. Vendor credit notes do not lower it | App design; your CA decides the closing stock |
 | Project profit | Sales before GST, less bills, expenses, and general stock used at its average price | App design |
 
+## Old records brought in from Excel (Phase 8)
+
+These are the app's own methods, not GST rules.
+
+- An old invoice, note or bill keeps its number, date and amounts. The app recalculates the tax from the rate on the row and refuses a row that does not fit.
+- Old documents count in returns, reports and balances of their month. No PDF, e-way bill or e-invoice is made for them: the original is where you made it.
+- "Compare with the returns you filed" compares the taxable value and each tax with what you type from the portal. It does not compare invoice by invoice.
+- Marking an old month as filed locks it like any other.
+
 ## Questions for your CA
 
 1. Which rate and SAC apply to your electrical supply-and-installation contracts?
@@ -167,3 +176,6 @@ These are the app's own methods, not GST rules.
 23. Do you need GSTR-9 this year, and who prepares it?
 24. Is 30 November after the year still the last date to claim credit on an old bill?
 25. Is first in, first out the right way to value your stock, and may the app's figure be used for closing stock?
+26. How long must records be kept: 8 years, or longer?
+27. Is the activity log enough for your kind of company? See "One honest limit" in LAUNCH.md.
+28. The app starts in the middle of a year. Is it right that old invoices are imported and stay on the returns you already filed?

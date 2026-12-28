@@ -37,8 +37,12 @@ export const openPayables = async (sql: Sql, c: Ctx) => aged(await sql`select b.
 export const loose = async (sql: Sql, c: Ctx, side: "customers" | "vendors"): Promise<Map<string, { name: string; opening: string; unused: string }>> => {
   if (c.gstin && c.gstins.length > 1) return new Map();
   const rows = side === "customers"
-    ? await sql`select c.id, c.name, c.opening_balance::numeric(14,2) as opening, (coalesce((select sum(unused) from payment_balances where customer_id = c.id), 0) - coalesce((select sum(balance) from invoice_balances where customer_id = c.id and balance < 0), 0))::numeric(14,2) as unused from customers c`
-    : await sql`select v.id, v.name, v.opening_balance::numeric(14,2) as opening, (coalesce((select sum(unused) from payment_made_balances where vendor_id = v.id), 0) - coalesce((select sum(balance) from bill_balances where vendor_id = v.id and balance < 0), 0))::numeric(14,2) as unused from vendors v`;
+    ? await sql`select c.id, c.name, c.opening_balance::numeric(14,2) as opening, (coalesce(p.t, 0) - coalesce(o.t, 0))::numeric(14,2) as unused from customers c
+        left join (select customer_id, sum(unused) as t from payment_balances where unused <> 0 group by 1) p on p.customer_id = c.id
+        left join (select customer_id, sum(balance) as t from invoice_balances where balance < 0 group by 1) o on o.customer_id = c.id where c.opening_balance <> 0 or p.t <> 0 or o.t <> 0`
+    : await sql`select v.id, v.name, v.opening_balance::numeric(14,2) as opening, (coalesce(p.t, 0) - coalesce(o.t, 0))::numeric(14,2) as unused from vendors v
+        left join (select vendor_id, sum(unused) as t from payment_made_balances where unused <> 0 group by 1) p on p.vendor_id = v.id
+        left join (select vendor_id, sum(balance) as t from bill_balances where balance < 0 group by 1) o on o.vendor_id = v.id where v.opening_balance <> 0 or p.t <> 0 or o.t <> 0`;
   return new Map(rows.filter((r) => !new D(r.opening).isZero() || !new D(r.unused).isZero()).map((r) => [r.id, { name: r.name, opening: r.opening, unused: r.unused }]));
 };
 const periodsOf = (c: Ctx, s: Pick<Span, "from" | "to">): Period[] => (c.gstin ? [c.gstin] : c.gstins).map((g) => ({ gstinId: g.id, gstin: g.gstin, state: g.state, start: s.from, end: s.to }));
@@ -113,7 +117,7 @@ export async function invoicedCollected(sql: Sql, c: Ctx, s: Pick<Span, "from" |
 async function collected(sql: Sql, c: Ctx): Promise<Body> {
   const g = c.gstin && c.gstins.length > 1 ? `&gstin=${c.gstin.id}` : "", rows = await invoicedCollected(sql, c, c.span);
   return { columns: [text("Month"), money("Invoiced, with GST"), money("Collected, with TDS")], empty: "Nothing in this period.", rows: rows.map((r) => ({ href: `/reports/payments?period=m${r.month.slice(0, 7)}${g}`, cells: [monthLabel(r.month), r.invoiced, r.collected] })),
-    notes: ["Payments count in the month they came in, whichever invoice they are for. Advances are included."] };
+    notes: ["Payments count in the month they came in, whichever invoice they are for. Advances are included. Money that came in before this app was in use is not."] };
 }
 async function ageingOf(sql: Sql, c: Ctx, side: "customers" | "vendors"): Promise<Body> {
   const open = await (side === "customers" ? openInvoices : openPayables)(sql, c), other = await loose(sql, c, side);
@@ -142,10 +146,12 @@ async function statement(sql: Sql, c: Ctx, side: "customers" | "vendors"): Promi
   // kind 0 is the opening balance, so it comes first on its day.
   const list = side === "customers"
     ? await sql`select document_date as on, 1 as kind, document_type as what, number, total::numeric(14,2) as amount, '/' || section || '/' || id as href, id from sales_entries where customer_id = ${id}
-        union all select received_on, 2, 'payment', coalesce(voucher_number, reference), -(amount + tds_amount), '/payments/' || id, id from payments_received where customer_id = ${id} and status = 'received' order by 1, 2, 4, 7`
+        union all select received_on, 2, 'payment', coalesce(voucher_number, reference), -(amount + tds_amount), '/payments/' || id, id from payments_received where customer_id = ${id} and status = 'received'
+        union all select document_date, 2, 'settled', number, -settled_before, '/invoices/' || id, id from invoices where customer_id = ${id} and status = 'issued' and settled_before > 0 order by 1, 2, 4, 7`
     : await sql`select bill_date as on, 1 as kind, document_type as what, bill_number as number, total::numeric(14,2) as amount, '/bills/' || id as href, id from purchase_entries where vendor_id = ${id}
-        union all select paid_on, 2, 'payment', reference, -(amount + tds_amount), '/vendor-payments/' || id, id from payments_made where vendor_id = ${id} and status = 'paid' order by 1, 2, 4, 7`;
-  const what: Record<string, string> = { payment: "Payment", bill: "Bill", credit_note: "Credit note", debit_note: "Debit note", tax_invoice: "Invoice", bill_of_supply: "Bill of supply" };
+        union all select paid_on, 2, 'payment', reference, -(amount + tds_amount), '/vendor-payments/' || id, id from payments_made where vendor_id = ${id} and status = 'paid'
+        union all select bill_date, 2, 'settled', bill_number, -settled_before, '/bills/' || id, id from purchase_bills where vendor_id = ${id} and status = 'approved' and settled_before > 0 order by 1, 2, 4, 7`;
+  const what: Record<string, string> = { payment: "Payment", settled: "Paid before this app was in use", bill: "Bill", credit_note: "Credit note", debit_note: "Debit note", tax_invoice: "Invoice", bill_of_supply: "Bill of supply" };
   let balance = new D(0);
   const all = [...(new D(p.opening_balance).isZero() ? [] : [{ on: p.opening_date as string, what: "Balance from before this app", number: "", amount: p.opening_balance as string, href: `/${side}/${id}` }]), ...list.map((r) => ({ on: r.on as string, what: what[r.what], number: r.number as string, amount: r.amount as string, href: r.href as string }))].sort((a, b) => a.on.localeCompare(b.on));
   for (const r of all) if (r.on < c.span.from) balance = balance.plus(r.amount);

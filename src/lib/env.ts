@@ -11,12 +11,17 @@ const schema = z.object({
   PWNED_PASSWORDS_URL: z.url().default("https://api.pwnedpasswords.com"),
   /** Lets the daily job call /api/jobs/daily. Without it that address answers "not found". */
   CRON_SECRET: z.string().min(32).optional(),
+  /** Reminders by email, through any provider: smtps://user:password@host:465. Both or neither. */
+  SMTP_URL: z.string().regex(/^smtps?:\/\//).optional(), EMAIL_FROM: z.string().includes("@").optional(),
+  /** Error reports. Only the kind of error and its place in the code are sent. */
+  SENTRY_DSN: z.string().regex(/^https:\/\/\w+@[\w.-]+(:\d+)?\/\d+$/).optional(),
   /** How e-way bills and e-invoices reach the government: "manual" (files and typing) or "gsp" (a provider account). */
   GOV_ADAPTER: z.enum(["manual", "gsp", "mock"]).default("manual"),
   GSP_BASE_URL: z.url({ protocol: /^https$/ }).optional(),
   GSP_CLIENT_ID: z.string().min(1).optional(), GSP_CLIENT_SECRET: z.string().min(1).optional(),
   GSP_USERNAME: z.string().min(1).optional(), GSP_PASSWORD: z.string().min(1).optional(),
 }).superRefine((e, c) => {
+  if (!!e.SMTP_URL !== !!e.EMAIL_FROM) c.addIssue({ code: "custom", path: [e.SMTP_URL ? "EMAIL_FROM" : "SMTP_URL"], message: "Email needs both" });
   const gsp = ["GSP_BASE_URL", "GSP_CLIENT_ID", "GSP_CLIENT_SECRET", "GSP_USERNAME", "GSP_PASSWORD"] as const;
   if (e.GOV_ADAPTER === "gsp") for (const k of gsp) if (!e[k]) c.addIssue({ code: "custom", path: [k], message: "Needed for GOV_ADAPTER=gsp" });
   // The test adapter is not even part of a production build; this makes the mistake visible at once.

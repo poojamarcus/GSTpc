@@ -39,4 +39,5 @@ jobs:
       - run: npm run build
       - run: npm run check:bundle
       - run: npx playwright install --with-deps chromium
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils # reads the QR code on the invoice PDF
       - run: npm run db:reset && npm run test:e2e

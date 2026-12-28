@@ -143,7 +143,7 @@ export async function DocumentPage({ section, params, searchParams }: { section:
   const buyer = doc.snapshot?.buyer ?? customer;
   if (x.edit) return <><PageHead title={`Draft ${type.name}`} /><DraftEditor key={doc.id} initial={x.edit.values} data={x.edit.data} warning={einvoiceApplies(company.turnover_band, doc.document_type, buyer) ? EINVOICE : undefined} /></>;
 
-  const { balance, contacts, payments, related, gov, projects } = x;
+  const { balance, contacts, payments, related, gov, projects } = x, old = !!doc.import_id;
   const needsIrn = lacksIrn(gov);
   const st = statusOf(doc, todayInIndia(), balance?.balance, balance?.paid);
   const hasGoods = lines.some((l) => l.parts.some((p) => p.nature === "goods"));
@@ -167,7 +167,8 @@ export async function DocumentPage({ section, params, searchParams }: { section:
     <>
       <PageHead title={doc.number ?? `Draft ${type.name}`} intro={type.title} />
       {(await searchParams).issued && <div className="mb-4"><Message tone="ok">Issued as {doc.number}.</Message></div>}
-      {gov && <GovWarnings gov={gov} doc={doc} role={s.role} />}
+      {old && <div className="mb-4"><Message tone="info">From your old records. It counts in returns, reports and balances. The original is where you made it, so there is no PDF here.</Message></div>}
+      {gov && !old && <GovWarnings gov={gov} doc={doc} role={s.role} />}
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_260px]">
         <div className="space-y-6">
           <Card>
@@ -199,10 +200,10 @@ export async function DocumentPage({ section, params, searchParams }: { section:
         <aside className="space-y-4">
           <Card title="Actions">
             <div className="space-y-3">
-              <a href={pdf} target="_blank" rel="noopener" className={`${outline} w-full justify-center`}>{doc.status === "draft" ? "Preview PDF" : "Open PDF"}</a>
-              {copies.length > 0 && doc.status !== "draft" && <a href={`${pdf}?copy=all`} target="_blank" rel="noopener" className={`${outline} w-full justify-center`}>PDF with all {copies.length} copies</a>}
+              {!old && <a href={pdf} target="_blank" rel="noopener" className={`${outline} w-full justify-center`}>{doc.status === "draft" ? "Preview PDF" : "Open PDF"}</a>}
+              {!old && copies.length > 0 && doc.status !== "draft" && <a href={`${pdf}?copy=all`} target="_blank" rel="noopener" className={`${outline} w-full justify-center`}>PDF with all {copies.length} copies</a>}
               {issued && section === "invoices" && due > 0 && canEdit(s.role, "payments") && <Link href={`/payments/new?invoice=${doc.id}`} className={`${buttonLink} w-full justify-center bg-brand text-white hover:bg-brand-dark`}>Record payment</Link>}
-              {issued && !needsIrn && section !== "challans" && <>
+              {issued && !old && !needsIrn && section !== "challans" && <>
                 <a href={mailLink(email, `${type.title} ${doc.number} from ${payer}`, text)} className={`${outline} w-full justify-center`}>Write email</a>
                 <a href={whatsappLink(phone, text)} target="_blank" rel="noopener" className={`${outline} w-full justify-center`}>Write WhatsApp message</a>
                 <p className="text-sm text-muted">These open a ready message. Attach the PDF yourself before sending.</p>
@@ -210,11 +211,11 @@ export async function DocumentPage({ section, params, searchParams }: { section:
             </div>
           </Card>
           {section !== "notes" && <ProjectCard table={table} id={doc.id} projectId={doc.project_id} projects={projects} editable={canWriteDoc(s.role, table)} />}
-          {gov && <GovCards gov={gov} doc={doc} role={s.role} />}
+          {gov && !old && <GovCards gov={gov} doc={doc} role={s.role} />}
           {issued && CONVERT[doc.document_type].some((t) => canWriteDoc(s.role, DOCS[t].table)) && <Card title="Create from this"><div className="space-y-3">
             {CONVERT[doc.document_type].filter((t) => canWriteDoc(s.role, DOCS[t].table) && (t !== "delivery_challan" || lines.some((l) => l.kind === "goods"))).map((t) => <CopyButton key={t} from={doc.document_type} id={doc.id} to={t} label={`Create ${DOCS[t].name}`} />)}</div></Card>}
           {section !== "notes" && canWriteDoc(s.role, table) && <CopyButton from={doc.document_type} id={doc.id} to={doc.document_type} label="Duplicate" />}
-          {issued && canCancelDoc(s.role, table) && <CancelForm type={doc.document_type} id={doc.id} name={type.name} />}
+          {issued && !old && canCancelDoc(s.role, table) && <CancelForm type={doc.document_type} id={doc.id} name={type.name} />}
         </aside>
       </div>
     </>

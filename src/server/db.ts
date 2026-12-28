@@ -14,6 +14,7 @@ export function pool(): postgres.Sql {
   const local = ["127.0.0.1", "localhost"].includes(new URL(DATABASE_URL).hostname);
   store.pool = postgres(DATABASE_URL, {
     prepare: false, // required by the transaction pooler
+    max_pipeline: 1, // the pooler can mix up answers when a query is sent before the last one is answered
     max: 5,
     idle_timeout: 20,
     ssl: local ? false : { ca: DATABASE_CA_CERT, rejectUnauthorized: true },

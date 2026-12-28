@@ -23,8 +23,8 @@ export async function caPack(s: Session, p: Period): Promise<ReadableStream<Uint
     return {
       book: [salesRegister(await loadSales(sql, p)), await purchaseRegister(sql, p), ...gstr1Sheets(g1).map((y) => (y.name === "To check" ? { ...y, name: "GSTR-1 to check" } : y)), ...gstr3bSheets(g3).filter((y) => y.name !== "Typed figures" && y.name !== "To check"), matchSheet(forMonth(m.pairs, p.start, p.end), m.ims)],
       tally: await loadTally(sql, p),
-      docs: await sql<{ id: string; type: DocType; number: string }[]>`select id, document_type as type, number from invoices where gstin_id = ${p.gstinId} and number is not null and document_date between ${p.start} and ${p.end}
-        union all select id, document_type, number from credit_debit_notes where gstin_id = ${p.gstinId} and number is not null and document_date between ${p.start} and ${p.end}
+      docs: await sql<{ id: string; type: DocType; number: string }[]>`select id, document_type as type, number from invoices where gstin_id = ${p.gstinId} and import_id is null and number is not null and document_date between ${p.start} and ${p.end}
+        union all select id, document_type, number from credit_debit_notes where gstin_id = ${p.gstinId} and import_id is null and number is not null and document_date between ${p.start} and ${p.end}
         union all select id, document_type, number from delivery_challans where gstin_id = ${p.gstinId} and number is not null and document_date between ${p.start} and ${p.end} order by number`,
       vouchers: await sql<PaymentRow[]>`select * from payments_received where gstin_id = ${p.gstinId} and voucher is not null and received_on between ${p.start} and ${p.end} order by voucher_number`,
       files: await sql`select a.path, a.content_type, a.file_name, b.bill_number, b.vendor_snapshot->>'name' as vendor from attachments a join purchase_bills b on b.id = a.bill_id where b.gstin_id = ${p.gstinId} and b.status = 'approved' and b.tax_period = ${p.start} order by b.bill_date, a.created_at`,
@@ -39,8 +39,8 @@ export async function caPack(s: Session, p: Period): Promise<ReadableStream<Uint
   const used = new Set<string>();
   const unique = (folder: string, name: string, ext: string) => { const base = `${folder}/${zipName(name)}`; let n = base; for (let i = 2; used.has(`${n}.${ext}`.toLowerCase()); i++) n = `${base} (${i})`; used.add(`${n}.${ext}`.toLowerCase()); return `${n}.${ext}`; };
   const about = [`CA pack for ${p.gstin}, ${month}`, "", "Books.xlsx: sales and purchase registers, GSTR-1 and GSTR-3B working sheets, HSN summary, GSTR-2B matching.",
-    "Sales: PDFs of invoices, notes, challans and receipt vouchers, cancelled ones too.", "Purchases: the vendors' bills as uploaded.", "Returns: acknowledgements, once uploaded.",
-    "Tally: import Tally-masters.xml first (Import, Masters), then Tally-vouchers.xml (Import, Transactions). Try it in a copy of the company first. Bank payments use one ledger called 'Bank (choose yours)'.",
+    "Sales: PDFs of invoices, notes, challans and receipt vouchers, cancelled ones too. Documents from before this app are only in Books.xlsx; their originals are where you made them.", "Purchases: the vendors' bills as uploaded.", "Returns: acknowledgements, once uploaded.",
+    "Tally: import Tally-masters.xml first (Import, Masters), then Tally-vouchers.xml (Import, Transactions). Try it in a copy of the company first. Bank payments use one ledger called 'Bank (choose yours)'. Documents imported from old records are left out, because Tally has them already.",
     "", "These sheets are worked out for this month alone. With quarterly filing the return itself covers the quarter. Credit balances and figures typed into a return are not in them."].join("\r\n");
   return zipStream([
     { name: "Read me.txt", body: async () => about },

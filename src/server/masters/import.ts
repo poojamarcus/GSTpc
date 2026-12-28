@@ -8,11 +8,12 @@ import { OUTSIDE_INDIA, STATES } from "@/lib/tax/states";
 import { check } from "../action";
 import type { Sql } from "../db";
 import { saveItem, taxOptions, turnoverBand } from "./items";
+import { BILL_COLUMNS, BILL_HELP, prepareBills, prepareSales, SALE_COLUMNS, SALE_HELP } from "./old-records";
 import { saveParty } from "./parties";
 
-export type ImportKind = "customers" | "vendors" | "items" | "stock";
+export type ImportKind = "customers" | "vendors" | "items" | "stock" | "sales" | "bills";
 export type RowError = { line: number; name: string; problems: string[] };
-type Row = { line: number; cells: Record<string, string> };
+export type Row = { line: number; cells: Record<string, string> };
 
 const PARTY = ["Name", "Type", "GSTIN", "PAN", "Address line 1", "Address line 2", "City", "State", "PIN code", "Contact name", "Phone", "Email", "Credit days", "Opening balance", "Opening balance date"];
 export const COLUMNS: Record<ImportKind, string[]> = {
@@ -20,6 +21,7 @@ export const COLUMNS: Record<ImportKind, string[]> = {
   vendors: [...PARTY, "MSME status", "Udyam number"],
   items: ["Code", "Name", "Description", "Type", "HSN or SAC", "Installation SAC", "Unit", "Sale price", "Purchase price", "Tax rate", "Track stock", "Track serial numbers", "Low stock level", "Warranty months"],
   stock: ["Code", "Quantity", "Date", "Serial numbers"],
+  sales: SALE_COLUMNS, bills: BILL_COLUMNS,
 };
 const partyHelp = (types: string) => [
   "Fill the first sheet, one row for each. Do not rename the columns.",
@@ -45,14 +47,15 @@ export const HELP: Record<ImportKind, string[]> = {
     "Serial numbers: only for items with serial numbers. One for each piece, separated by commas.",
     "Opening stock can be entered once for each item.",
   ],
+  sales: SALE_HELP, bills: BILL_HELP,
 };
 
-const isoFrom = (s: string) => {
+export const isoFrom = (s: string) => {
   const m = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(s);
   return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : s;
 };
-const yes = (s: string) => /^(yes|y|true|1)$/i.test(s);
-function stateFrom(s: string, gstin: string) {
+export const yes = (s: string) => /^(yes|y|true|1)$/i.test(s);
+export function stateFrom(s: string, gstin: string) {
   if (!s) return gstin && !gstinProblem(gstin) ? stateOfGstin(gstin) : "";
   const code = /^\d{1,2}$/.test(s) ? s.padStart(2, "0") : "";
   if (code) return code;
@@ -81,7 +84,8 @@ const LABEL: Record<string, string> = {
   trackStock: "Track stock", trackSerials: "Track serial numbers", lowStockLevel: "Low stock level", warrantyMonths: "Warranty months",
 };
 
-type Ready = { line: number; save: (sql: Sql) => Promise<unknown> }[];
+/** `batch` is the id of the upload, which old invoices and bills keep. */
+export type Ready = { line: number; save: (sql: Sql, batch: string) => Promise<unknown> }[];
 async function prepareStock(sql: Sql, rows: Row[]): Promise<{ ready: Ready; errors: RowError[] }> {
   const errors: RowError[] = [], ready: Ready = [], seen = new Map<string, number>(), used = new Map<string, number>(), today = todayInIndia();
   const items = new Map((await sql`select i.id, i.code, i.name, i.track_stock, i.track_serials, exists (select from stock_movements where item_id = i.id and reason = 'opening') as opened from items i where i.is_active`).map((i) => [i.code as string, i]));
@@ -111,6 +115,8 @@ async function prepareStock(sql: Sql, rows: Row[]): Promise<{ ready: Ready; erro
 /** Checks every row. Returns those ready to save, and what is wrong with the rest. */
 export async function prepare(sql: Sql, kind: ImportKind, rows: Row[]) {
   if (kind === "stock") return prepareStock(sql, rows);
+  if (kind === "sales") return prepareSales(sql, rows);
+  if (kind === "bills") return prepareBills(sql, rows);
   const errors: RowError[] = [];
   const ready: Ready = [];
   const seen = new Map<string, number>();

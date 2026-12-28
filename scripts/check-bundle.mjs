@@ -1,9 +1,9 @@
 // Fails if a server-only setting, by name or by value, reached the browser files.
 import { existsSync, globSync, readFileSync } from "node:fs";
 
-const names = ["SUPABASE_SECRET_KEY", "DATABASE_URL", "DATABASE_CA_CERT", "SUPABASE_PUBLISHABLE_KEY", "GSP_CLIENT_ID", "GSP_CLIENT_SECRET", "GSP_USERNAME", "GSP_PASSWORD"];
+const names = ["SUPABASE_SECRET_KEY", "DATABASE_URL", "DATABASE_CA_CERT", "SUPABASE_PUBLISHABLE_KEY", "GSP_CLIENT_ID", "GSP_CLIENT_SECRET", "GSP_USERNAME", "GSP_PASSWORD", "SMTP_URL", "SENTRY_DSN", "CRON_SECRET"];
 const values = existsSync(".env.local")
-  ? readFileSync(".env.local", "utf8").split("\n").filter((l) => /KEY|DATABASE|GSP/.test(l)).map((l) => l.slice(l.indexOf("=") + 1)).filter((v) => v.length > 8)
+  ? readFileSync(".env.local", "utf8").split("\n").filter((l) => /KEY|DATABASE|GSP|SMTP|SENTRY|SECRET/.test(l)).map((l) => l.slice(l.indexOf("=") + 1)).filter((v) => v.length > 8)
   : [];
 const files = globSync(".next/static/**/*.{js,css,map,json}");
 if (!files.length) { console.error("No build found. Run npm run build first."); process.exit(1); }

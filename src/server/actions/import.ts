@@ -2,12 +2,13 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { EDITORS } from "@/lib/roles";
+import { isoDate } from "@/lib/schemas/common";
 import { failField, fail, protectedAction, type ActionResult } from "../action";
 import { readSheet, SheetError } from "../excel";
 import { realType } from "../files";
 import { COLUMNS, prepare, type RowError } from "../masters/import";
 
-const kind = z.enum(["customers", "vendors", "items", "stock"], "Choose what to import.");
+const kind = z.enum(["customers", "vendors", "items", "stock", "sales", "bills"], "Choose what to import.");
 export type Preview = { id: string; kind: string; total: number; ready: number; errors: RowError[] };
 
 const upload = protectedAction(EDITORS.import, z.object({ kind, file: z.instanceof(File) }), async (s, { kind, file }): Promise<ActionResult<Preview>> => {
@@ -35,11 +36,28 @@ const confirm = protectedAction(EDITORS.import, z.object({ id: z.uuid(), expecte
   // Checked again from the stored rows: something may have changed since the preview.
   const { ready } = await prepare(sql, b.kind, b.rows);
   if (ready.length !== expected) return fail("Records changed since the preview. Upload the file again.");
-  for (const r of ready) await r.save(sql);
-  await sql`update import_batches set status = 'imported', imported_count = ${ready.length} where id = ${id}`;
+  for (const r of ready) await r.save(sql, id);
+  const old = b.kind === "sales" || b.kind === "bills";
+  if (old) await sql`select app.finish_import(${id}, ${ready.length})`;
+  else await sql`update import_batches set status = 'imported', imported_count = ${ready.length} where id = ${id}`;
   refresh();
-  return { ok: true, message: b.kind === "stock" ? `Opening stock of ${ready.length} ${ready.length === 1 ? "item" : "items"} imported.` : `${ready.length} ${b.kind} imported.` };
+  return { ok: true, message: old ? `${ready.length} old ${ready.length === 1 ? "document" : "documents"} imported.` : b.kind === "stock" ? `Opening stock of ${ready.length} ${ready.length === 1 ? "item" : "items"} imported.` : `${ready.length} ${b.kind} imported.` };
 }));
 
+const undo = protectedAction(EDITORS.import, z.object({ id: z.uuid(), reason: z.string().trim().min(5, "Write a short reason.").max(200) }), async (s, { id, reason }): Promise<ActionResult> => {
+  await s.db((sql) => sql`select app.withdraw_import(${id}, ${reason})`);
+  refresh();
+  return { ok: true, message: "The import was undone. Correct the file and import it again." };
+});
+
+const typed = z.string().trim().transform((v) => v.replace(/[,\s]/g, "") || "0").pipe(z.string().regex(/^-?\d{1,12}(\.\d{1,2})?$/, "Enter an amount like 1,20,000.00."));
+const filed = protectedAction(EDITORS.returns, z.object({ gstinId: z.uuid(), start: isoDate, end: isoDate, taxable: typed, igst: typed, cgst: typed, sgst: typed }), async (s, { gstinId, start, end, ...m }): Promise<ActionResult> => {
+  await s.db((sql) => sql`insert into filed_totals ${sql({ gstin_id: gstinId, period_start: start, period_end: end, ...m })} on conflict (gstin_id, period_start, period_end) do update set ${sql(m)}`);
+  refresh();
+  return { ok: true };
+});
+
+export async function undoImport(p: ActionResult | null, f: FormData) { return undo(p, f); }
+export async function saveFiledTotals(p: ActionResult | null, f: FormData) { return filed(p, f); }
 export async function uploadImport(p: ActionResult<Preview> | null, f: FormData) { return upload(p, f); }
 export async function confirmImport(p: ActionResult | null, f: FormData) { return confirm(p, f); }

@@ -269,13 +269,18 @@ test("sales and store reach none of it, on screen, by address or by sending the 
   expect(await replay(requests.reopen, accountant)).toContain("Your role does not allow this.");
 });
 
+test("the uptime address says only whether the app and its database work", async ({ request }) => {
+  const r = await request.get("/api/health");
+  expect([r.status(), await r.text()]).toEqual([200, "ok"]);
+});
+
 test("the daily address answers only to its secret", async ({ request }) => {
   const url = "/api/jobs/daily", good = { authorization: "Bearer end-to-end-test-secret-000000000001" };
   expect((await request.post(url)).status()).toBe(404);
   expect((await request.post(url, { headers: { authorization: "Bearer wrong" } })).status()).toBe(404);
   expect((await request.get(url, { headers: good })).status()).toBeGreaterThanOrEqual(400);
   expect((await request.post(url, { headers: good })).status()).toBe(200);
-  expect(await (await request.post(url, { headers: good })).json()).toEqual({ sent: 0, stock: 0 });
+  expect(await (await request.post(url, { headers: good })).json()).toEqual({ sent: 0, stock: 0, emailed: 0 });
 });
 
 test("fits a phone, and no page logged an error", async () => {

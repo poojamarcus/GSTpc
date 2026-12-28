@@ -78,7 +78,7 @@ export type DocRow = {
   billing_address_id: string; shipping_address_id: string | null; supply: "domestic" | "sez" | "export"; under_lut: boolean; lut_reference: string; reverse_charge: boolean; place_of_supply: string; place_reason: string;
   customer_reference: string; customer_reference_date: string | null; notes: string; terms: string; invoice_discount: string; freight: string; round_to_rupee: boolean;
   taxable: string; cgst: string; sgst: string; igst: string; round_off: string; total: string; snapshot: Snapshot | null; cancel_reason: string | null; version: string;
-  quotation_id?: string | null; challan_id?: string | null; invoice_id?: string; reason?: string; return_to_stock?: boolean; purpose?: string; vehicle_number?: string;
+  import_id?: string | null; settled_before?: string; withdrawn?: boolean; quotation_id?: string | null; challan_id?: string | null; invoice_id?: string; reason?: string; return_to_stock?: boolean; purpose?: string; vehicle_number?: string;
 };
 export type PostalAddress = { label?: string; line1: string; line2: string; city: string; state_code: string; pincode: string; country: string };
 export type Snapshot = {

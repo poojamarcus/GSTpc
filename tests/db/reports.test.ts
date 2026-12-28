@@ -200,7 +200,7 @@ describe("stock", () => {
       expect(ready.map((r) => r.line)).toEqual([2, 3]);
       expect(errors.map((e) => e.line)).toEqual([4, 5, 6, 7]);
       expect(errors[2].problems.join()).toMatch(/Quantity.*Date/);
-      for (const r of ready) await r.save(sql);
+      for (const r of ready) await r.save(sql, "");
     }, u.accountant);
     expect((await admin`select h.quantity::float8 as q from stock_on_hand h join items i on i.id = h.item_id where i.code in (${a}, ${s}) order by 1`).map((r) => r.q)).toEqual([2, 12.5]);
     expect((await read((sql) => prepare(sql, "stock", [rows[0]]))).errors[0].problems.join()).toMatch(/entered already/);
@@ -236,7 +236,7 @@ describe("every figure on the Home page opens records that add up to it", () => 
         expect(hsn.totals!.slice(6)).toEqual(sales.totals!.slice(6, 10));
       }
     }
-  });
+  }, 60_000); // works through every GSTIN that the other tests left behind
   it("a statement closes at what the ageing report says, with opening balance and unused money", async () => {
     await as(u.accountant, (sql) => sql`select app.record_payment(${randomUUID()}, ${g}, ${cust}, ${today}, 250, 10, 'bank', 'UTR2', '', '[]', null)`);
     for (const [list, name, id] of [["receivables", "customer-statement", cust], ["receivables", "customer-statement", other], ["payables", "vendor-statement", vendor]] as const) {
@@ -266,5 +266,5 @@ describe("every figure on the Home page opens records that add up to it", () => 
       await read(async (sql) => { const d = await loadDashboard(sql, await contextFrom(sql, {}), r); expect(d.sales === null).toBe(r === "store"); expect(d.payable === null).toBe(r === "sales" || r === "store"); }, u[r]);
       for (const n of Object.keys(REPORTS) as ReportName[]) if (reportFor(n, r)) { const x = await report(n, { party: n.startsWith("vendor") ? vendor : cust }, u[r]); for (const row of x.rows) expect(row.cells.length).toBe(x.columns.length); }
     }
-  });
+  }, 60_000);
 });

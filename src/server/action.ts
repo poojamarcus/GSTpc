@@ -1,6 +1,8 @@
 import "server-only";
 import type { z } from "zod";
+import { after } from "next/server";
 import type { Role } from "@/lib/roles";
+import { reportError } from "./report-error";
 import { loadSession, type Session } from "./session";
 
 export type ActionResult<T = unknown> =
@@ -32,13 +34,16 @@ const CONSTRAINTS: Record<string, [string, string]> = {
   no_overlap: ["effectiveFrom", "A rate already covers this date."],
 };
 
+/** After the answer has gone out. Outside a request (tests, jobs) it runs straight away. */
+function later(run: () => Promise<void>) { try { after(run); } catch { void run(); } }
+
 export function explain(e: unknown): ActionResult<never> {
   const err = e as { code?: string; message: string; constraint_name?: string };
   if (err.code === "P0001") return fail(err.message); // written for people, raised by our own database rules
   if (err.code === "42501") return fail("Your role does not allow this.");
   const known = CONSTRAINTS[err.constraint_name ?? ""];
   if (known) return known[0] ? failField(...known) : fail(known[1]);
-  console.error("Action failed", { code: err.code, constraint: err.constraint_name, name: (e as Error).name });
+  later(() => reportError(e, "action", err.constraint_name));
   return fail("Something went wrong and nothing was saved. Please try again.");
 }
 

@@ -2,7 +2,7 @@
 
 # Power Crest GST
 
-GST billing and compliance app for an Indian energy company. The main user is the founder, who is not a developer: explain in plain English, one step at a time. `PLAN.md` is the approved plan. Build one phase at a time and wait for approval between phases.
+GST billing and compliance app for an Indian energy company. The main user is the founder, who is not a developer: explain in plain English, one step at a time. `PLAN.md` is the approved plan. All eight phases are built; `docs/LAUNCH.md` lists what is open. Never create paid services, delete data or touch production without the founder's clear yes.
 
 ## Commands
 | | |
@@ -11,6 +11,7 @@ GST billing and compliance app for an Indian energy company. The main user is th
 | `npm run env:local` | Write `.env.local` for the local database |
 | `npm run founder -- create "Name" email` | First founder; `recover email [--reset-2fa]` when locked out |
 | `npm run typecheck`, `lint`, `test:unit`, `test:db`, `build`, `test:e2e` | All must pass before a phase is done. `test:e2e` needs a fresh `db:reset` and a build |
+| `npm run backup -- create`, `restore`, `audit` | Encrypted copy of data and files, and the way back |
 | `npm run check:bundle` | Fails if a server secret name or value is in browser files |
 
 ## Stack
@@ -23,6 +24,12 @@ Next.js 16 App Router, TypeScript 6 (7 is not supported by typescript-eslint yet
 - Purchases: `src/lib/purchases/compute.ts` and `src/server/purchases/documents.ts`, same pattern as sales. The database flags bill differences in `app.match_bill`; approval needs a note when there are any. Input credit is a status on each bill line.
 - E-way bills and e-invoices: `src/lib/gov` builds and reads portal files; `src/server/gov` has the manual, GSP and test adapters behind one interface; `app.*` functions check every limit. Test numbers need the row in `app.environment` that only `seed.sql` adds.
 - GST returns: `src/lib/gst` works out GSTR-1, 3B, 2B matching and the Tally file; `src/server/gst` loads and exports. Marking a return as filed goes through `app.file_return`, which keeps a snapshot and locks its period by trigger. The credit month of a bill line is `credit_period`. Reminders: `app.send_filing_reminders()`, run by Home and by `POST /api/jobs/daily`.
+- Old records: `src/server/masters/old-records.ts` and `app.import_sale`/`app.import_bill`. Imported documents have `import_id`, keep their numbers, have no PDF, stock or e-way bill, and are undone only as a whole import (`withdrawn`).
+- Daily work goes in `src/server/jobs.ts`. On Vercel it is a private Schedule (`vercel.json`); do not add the `@vercel/schedules` package (it brought a vulnerable dependency).
+- Errors go to `reportError`: never put a message, name or amount in a report. Emails carry titles only.
+- Backup: `scripts/backup.mjs`. A new storage bucket must be added to its `BUCKETS`. See `docs/RESTORE.md`.
+- `src/server/db.ts` keeps `max_pipeline: 1`, and queries in one transaction are awaited one by one (no `Promise.all`): the hosted pooler can mix up rows otherwise. `tests/db/pooler.test.ts` checks it.
+- In views, avoid calling a function for each row that reads a table: its row security runs again every time. Try changes with 20,000 invoices.
 - Drafts save themselves through `src/components/use-draft.ts`.
 - Uploaded files: `uploadFile` checks the real type; they are served only by `/files/attachments/[id]`, the one path our own pages may frame.
 - PDFs: `src/server/pdf`, drawn from the snapshot saved at issue. Place fixed footers from the top of the page, not the bottom.
