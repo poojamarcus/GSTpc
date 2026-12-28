@@ -23,8 +23,8 @@ Open every account with a **company** email address and a company card, turn on 
 
 **You** means the founder. **Tech** means Claude or a technical person, after you say yes. Tech never needs your card, and passwords and keys never go into chat, email or GitHub.
 
-### 1. Save the code (You, 5 minutes, free)
-Ask Claude to "Save to GitHub". A form opens. Choose your company's account, keep it **Private**, and press create. The checks then run by themselves at every change. Your existing public repositories are not used or changed.
+### 1. Save the code (done on 28-12-2026)
+The code is at [poojamarcus/GSTpc](https://github.com/poojamarcus/GSTpc). The checks run there by themselves at every change. The repository is **public**, by the founder's choice: never put real data, passwords or keys in it. It can be made private under Settings, Danger Zone.
 
 ### 2. Two databases (You approve, Tech does it)
 1. You: sign up at supabase.com, create an organisation for the company, and choose the **Pro** plan.
@@ -43,7 +43,7 @@ npx supabase db push --db-url "$ADMIN_DATABASE_URL"
 
 ### 3. The app on Vercel (You approve, Tech does it)
 1. You: create a team for the company at vercel.com and choose **Pro**.
-2. Import the private GitHub repository. The region (Mumbai) and the daily job are set in `vercel.json`.
+2. Import the GitHub repository. The region (Mumbai) and the daily job are set in `vercel.json`.
 3. Add every setting from `.env.example`, twice:
    - environment **Production** only: the values of `power-crest-production`;
    - environment **Preview** only: the values of `power-crest-staging`. **Never tick both boxes for one value.** This is what keeps trials away from real data.
@@ -116,7 +116,8 @@ Checked on 28-12-2026 on the build machine.
 | Speed with 20,000 invoices and 8,000 bills | Done: Home about 1 second, most screens under half a second, on the build machine |
 | Restore from a backup | Done on local projects. **Open** on a hosted one |
 | Live on your address, without sample data | **Open.** Needs your accounts and approval |
-| Checks on GitHub, and the daily backup job | Written, **never run** |
+| Checks on GitHub | Done, all pass |
+| Daily backup job | Written, **never run** |
 | Email and error alerts | Email reached a local test mailbox. Error reports were checked without a real Sentry account |
 
 ## Not done
