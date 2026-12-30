@@ -40,6 +40,7 @@ jobs:
         run: |
           sed -n '/BEGIN CERT/,/END CERT/p' src/lib/supabase-ca.ts | sed 's/^.*`//' > ca.pem
           host=$(node -p 'new URL(process.env.DB).hostname')
+          echo "Host for DATABASE_URL (same for every customer in the region, not secret): $host"
           for port in 5432 6543; do
             openssl s_client -starttls postgres -connect "$host:$port" -servername "$host" -verify_hostname "$host" -CAfile ca.pem -verify_return_error < /dev/null 2>&1 | grep "Verify return code: 0 (ok)"
           done
