@@ -44,7 +44,7 @@ npx supabase db push --remote="$ADMIN_DATABASE_URL"
 8. Open Advisors, Security. Read every warning.
 
 ### 3. The app on Vercel (You approve, Tech does it)
-On hold since 28-12-2026, by the founder's choice, until the CA has answered. The Pro trial is free for 14 days, then $20 a month unless cancelled, so start it when people have time to test. Netlify's free plan was tried and rejected: its servers are in the USA, far from the database, and pages took 1 to 4 seconds, Home much longer.
+Since 30-12-2026 a trial copy is being set up as the project `power-crest-trial` on Vercel's free plan, only to look at the app with invented customers. That plan is not for business use, so the company needs Pro before real work. No real invoice before the tax questions are answered. The Pro trial is free for 14 days, then $20 a month unless cancelled, so start it when people have time to test. Netlify's free plan was tried and rejected: its servers are in the USA, far from the database, and pages took 1 to 4 seconds, Home much longer.
 
 1. You: create a team for the company at vercel.com and choose **Pro**.
 2. Import the GitHub repository. The region (Mumbai) and the daily job are set in `vercel.json`.
