@@ -35,3 +35,11 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npx supabase db push --remote="$DB" --yes
+      # The app refuses to connect unless the database proves itself with the certificate in src/lib/supabase-ca.ts.
+      - name: Check the database's certificate
+        run: |
+          sed -n '/BEGIN CERT/,/END CERT/p' src/lib/supabase-ca.ts | sed 's/^.*`//' > ca.pem
+          host=$(node -p 'new URL(process.env.DB).hostname')
+          for port in 5432 6543; do
+            openssl s_client -starttls postgres -connect "$host:$port" -servername "$host" -verify_hostname "$host" -CAfile ca.pem -verify_return_error < /dev/null 2>&1 | grep "Verify return code: 0 (ok)"
+          done

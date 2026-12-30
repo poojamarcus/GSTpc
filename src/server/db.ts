@@ -1,5 +1,6 @@
 import "server-only";
 import postgres from "postgres";
+import { SUPABASE_CA } from "@/lib/supabase-ca";
 import { env } from "@/lib/env";
 
 export type Sql = postgres.TransactionSql;
@@ -17,7 +18,7 @@ export function pool(): postgres.Sql {
     max_pipeline: 1, // the pooler can mix up answers when a query is sent before the last one is answered
     max: 5,
     idle_timeout: 20,
-    ssl: local ? false : { ca: DATABASE_CA_CERT, rejectUnauthorized: true },
+    ssl: local ? false : { ca: DATABASE_CA_CERT ?? SUPABASE_CA, rejectUnauthorized: true },
     // Calendar dates stay as "YYYY-MM-DD" text, so no time zone can shift them.
     types: { date: { to: 1082, from: [1082], serialize: (x: string) => x, parse: (x: string) => x } },
     onnotice: () => {},

@@ -46,3 +46,18 @@ group("the daily job", () => {
     expect(t).toContain("- GSTR-1 is due Bcc: x\n"); expect(t).toContain("and 2 more");
   });
 });
+
+group("the web address", () => {
+  const base = { SUPABASE_URL: "https://x.supabase.co", SUPABASE_PUBLISHABLE_KEY: "x", SUPABASE_SECRET_KEY: "x", DATABASE_URL: "postgres://x", APP_URL: "", GOV_ADAPTER: "manual", VERCEL_PROJECT_PRODUCTION_URL: "live.vercel.app" };
+  const read = async (more: object) => {
+    vi.resetModules(); vi.unstubAllEnvs();
+    for (const [k, v] of Object.entries({ ...base, ...more })) vi.stubEnv(k, v);
+    return (await import("@/lib/env")).env().APP_URL;
+  };
+  it("comes from Vercel only for the live app, never for a preview", async () => {
+    expect(await read({ VERCEL_ENV: "production" })).toBe("https://live.vercel.app");
+    expect(await read({ VERCEL_ENV: "production", APP_URL: "https://gst.example.in" })).toBe("https://gst.example.in");
+    await expect(read({ VERCEL_ENV: "preview" })).rejects.toThrow("APP_URL");
+    vi.unstubAllEnvs();
+  });
+});

@@ -34,7 +34,10 @@ let cached: z.infer<typeof schema> | undefined;
 export function env() {
   if (cached) return cached;
   // A line left empty in .env means "not set".
-  const r = schema.safeParse(Object.fromEntries(Object.entries(process.env).filter(([, v]) => v !== "")));
+  const given = Object.fromEntries(Object.entries(process.env).filter(([, v]) => v !== ""));
+  // Live on Vercel, the project's own address is known. A preview must be told, so its links never lead to the live app.
+  if (given.VERCEL_ENV === "production" && given.VERCEL_PROJECT_PRODUCTION_URL) given.APP_URL ??= `https://${given.VERCEL_PROJECT_PRODUCTION_URL}`;
+  const r = schema.safeParse(given);
   if (!r.success) {
     throw new Error(`Missing or invalid server settings: ${r.error.issues.map((i) => i.path.join(".")).join(", ")}`);
   }
