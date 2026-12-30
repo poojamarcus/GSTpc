@@ -60,4 +60,11 @@ group("the web address", () => {
     await expect(read({ VERCEL_ENV: "preview" })).rejects.toThrow("APP_URL");
     vi.unstubAllEnvs();
   });
+  it("and the health page names a wrong setting without showing its value", async () => {
+    vi.resetModules(); vi.unstubAllEnvs();
+    for (const [k, v] of Object.entries({ ...base, APP_URL: "https://x.in", SUPABASE_SECRET_KEY: "", DATABASE_URL: "postgres://u:hidden#word@h:x/y" })) vi.stubEnv(k, v);
+    const r = await (await import("@/app/api/health/route")).GET(), text = await r.text();
+    expect([r.status, text]).toEqual([503, "settings missing or invalid: SUPABASE_SECRET_KEY, DATABASE_URL"]);
+    vi.unstubAllEnvs();
+  });
 });

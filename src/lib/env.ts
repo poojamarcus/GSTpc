@@ -6,7 +6,7 @@ const schema = z.object({
   SUPABASE_URL: z.url(),
   SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
   SUPABASE_SECRET_KEY: z.string().min(1),
-  DATABASE_URL: z.string().startsWith("postgres"),
+  DATABASE_URL: z.string().startsWith("postgres").refine((u) => URL.canParse(u)),
   DATABASE_CA_CERT: z.string().optional(),
   PWNED_PASSWORDS_URL: z.url().default("https://api.pwnedpasswords.com"),
   /** Lets the daily job call /api/jobs/daily. Without it that address answers "not found". */
@@ -28,6 +28,11 @@ const schema = z.object({
   if (e.GOV_ADAPTER === "mock" && process.env.NODE_ENV === "production") c.addIssue({ code: "custom", path: ["GOV_ADAPTER"], message: "The test adapter cannot run in production" });
 });
 
+/** Carries the names of the wrong settings, never their values. */
+export class SettingsError extends Error {
+  constructor(readonly names: string[]) { super(`Missing or invalid server settings: ${names.join(", ")}`); }
+}
+
 let cached: z.infer<typeof schema> | undefined;
 
 /** Server settings, checked on first use so a missing one gives a clear error. */
@@ -39,7 +44,7 @@ export function env() {
   if (given.VERCEL_ENV === "production" && given.VERCEL_PROJECT_PRODUCTION_URL) given.APP_URL ??= `https://${given.VERCEL_PROJECT_PRODUCTION_URL}`;
   const r = schema.safeParse(given);
   if (!r.success) {
-    throw new Error(`Missing or invalid server settings: ${r.error.issues.map((i) => i.path.join(".")).join(", ")}`);
+    throw new SettingsError([...new Set(r.error.issues.map((i) => i.path.join(".")))]);
   }
   return (cached = r.data);
 }
