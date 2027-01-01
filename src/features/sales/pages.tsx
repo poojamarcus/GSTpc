@@ -91,7 +91,9 @@ export async function DocumentNew({ section, searchParams }: { section: Section;
   const [data, company] = await s.db(async (sql) => [await pickers(sql), (await sql`select invoice_terms from company`)[0]] as const);
   const head = <PageHead title={`New ${DOCS[type].name}`} />;
   if (!data.gstins.length) return <>{head}<Message tone="info">Add your GSTIN in Company settings first. It decides the numbering and the kind of GST.</Message></>;
-  if (!data.customers.length || !data.items.length) return <>{head}<Message tone="info">Add at least one customer and one item first.</Message></>;
+  const missing = !data.customers.length ? ["customer", "/customers/new"] : !data.items.length ? ["item", "/items/new"] : null;
+  if (missing) return <>{head}<Message tone="info">You have no {missing[0]} yet, so nothing can be chosen here. {missing[0] === "item" && "An item is something you sell, such as an inverter or a service. "}
+    <Link href={missing[1]} className="font-medium underline">Add your first {missing[0]}</Link></Message></>;
   const start = emptyDraft(type, todayInIndia(), data.gstins[0].id, table === "invoices" ? company.invoice_terms : "");
   const project = data.projects.find((p) => p.id === query.project);
   if (project && data.customers.some((c) => c.id === project.customerId)) Object.assign(start, { customerId: project.customerId, projectId: project.id, shippingAddressId: project.siteId });
